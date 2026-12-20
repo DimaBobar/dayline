@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="#171E1A">
+
+    <TextView
+        android:id="@+id/dayline_widget_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="DAYLINE · ШАГИ"
+        android:textColor="#B9F36A"
+        android:textStyle="bold"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/dayline_widget_steps"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="0"
+        android:textColor="#EDF4EE"
+        android:textStyle="bold"
+        android:textSize="28sp" />
+
+    <ProgressBar
+        android:id="@+id/dayline_widget_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_marginTop="8dp"
+        android:max="10000"
+        android:progress="0"
+        android:progressTint="#B9F36A"
+        android:progressBackgroundTint="#2A3730" />
+
+    <TextView
+        android:id="@+id/dayline_widget_goal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:text="из 10 000 шагов"
+        android:textColor="#9AABA0"
+        android:textSize="12sp" />
+</LinearLayout>
