@@ -200,30 +200,37 @@ print("\n".join(line.strip() for line in gradle_updated.splitlines()
                  if re.match(r"\s*(compileSdk|compileSdkVersion|minSdk|minSdkVersion)\b", line)))
 
 # Flutter plugins can retain the Flutter SDK's older compileSdk even when the
-# app module is raised to API 36. Normalize cached plugin Android modules after
-# dependency resolution so AAR metadata checks see a consistent API level.
+# app module is raised to API 36. Normalize Android Gradle files in every cached
+# package after dependency resolution so AAR metadata checks use API 36 too.
 pub_cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
 if pub_cache.exists():
-    plugin_gradle_files = list(pub_cache.glob("*/android/build.gradle")) + list(
-        pub_cache.glob("*/android/build.gradle.kts")
-    )
+    plugin_gradle_files = [
+        path for path in pub_cache.rglob("build.gradle*")
+        if path.is_file() and path.parent.name == "android"
+    ]
     patched_plugins = []
     for plugin_gradle_path in plugin_gradle_files:
         plugin_source = plugin_gradle_path.read_text(encoding="utf-8")
-        plugin_updated, count = re.subn(
-            r"(?m)^(\s*compileSdk\s*=\s*)(?:flutter\.compileSdkVersion|\d+)\s*$",
-            r"\g<1>36",
-            plugin_source,
+        plugin_updated = plugin_source
+        plugin_updated = re.sub(
+            r"(?m)^([ \\t]*compileSdk[ \\t]*=[ \\t]*)[^\\r\\n]+",
+            r"\\g<1>36",
+            plugin_updated,
         )
-        if count == 0:
-            plugin_updated, count = re.subn(
-                r"(?m)^(\s*compileSdkVersion\s+)(?:flutter\.compileSdkVersion|\d+)\s*$",
-                r"\g<1>36",
-                plugin_source,
-            )
-        if count:
+        plugin_updated = re.sub(
+            r"(?m)^([ \\t]*compileSdkVersion[ \\t]+)[^\\r\\n]+",
+            r"\\g<1>36",
+            plugin_updated,
+        )
+        plugin_updated = re.sub(
+            r"(?m)^([ \\t]*compileSdkVersion[ \\t]*\\()[^\\r\\n)]+\\)",
+            r"\\g<1>36)",
+            plugin_updated,
+        )
+        if plugin_updated != plugin_source:
             plugin_gradle_path.write_text(plugin_updated, encoding="utf-8")
             patched_plugins.append(str(plugin_gradle_path))
+    print(f"Found {len(plugin_gradle_files)} cached Android Gradle module file(s)")
     print(f"Aligned {len(patched_plugins)} cached Android plugin module(s) to compileSdk 36")
     for plugin_path in patched_plugins:
         print(f"  {plugin_path}")
