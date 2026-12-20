@@ -698,7 +698,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     try {
       final health = Health();
       await health.configure();
-      _healthReady = await health.requestAuthorization([HealthDataType.STEPS]);
+      _healthReady = await health.requestAuthorization([HealthDataType.STEPS], permissions: [HealthDataAccess.READ]);
     } catch (_) {
       _healthReady = false;
     }
