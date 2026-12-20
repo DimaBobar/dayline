@@ -148,8 +148,8 @@ if strings_root.find("string[@name='dayline_steps_widget_description']") is None
 ET.indent(strings_tree, space="    ")
 strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
 
-// The health plugin now requires Android API 26 or newer. Keep the generated
-// Flutter scaffold aligned with that requirement instead of failing at manifest merge.
+# The health plugin now requires Android API 26 or newer. Keep the generated
+# Flutter scaffold aligned with that requirement instead of failing at manifest merge.
 gradle_candidates = [
     ROOT / "android/app/build.gradle.kts",
     ROOT / "android/app/build.gradle",
@@ -174,3 +174,96 @@ if replacements == 0 and not re.search(r"(?m)^\s*minSdk\s*=\s*26\s*$|^\s*minSdkV
     raise SystemExit("Could not set Android minSdk to 26 in the generated app Gradle file")
 if replacements:
     gradle_path.write_text(gradle_updated, encoding="utf-8")
+
+# Generate a small native widget provider and its resources after Flutter scaffolding.
+# The provider reads the values published by home_widget from shared preferences.
+package_line = re.search(r"(?m)^\s*package\s+([A-Za-z0-9_.]+)", main_activity_files[0].read_text(encoding="utf-8"))
+if package_line is None:
+    raise SystemExit("Could not determine the generated Android package name")
+package_name = package_line.group(1)
+provider_path = main_activity_files[0].parent / "DaylineStepsWidgetProvider.kt"
+provider_source = f'''package {package_name}
+
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.Context
+import android.widget.RemoteViews
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class DaylineStepsWidgetProvider : AppWidgetProvider() {{
+    override fun onUpdate(context: Context, manager: AppWidgetManager, widgetIds: IntArray) {{
+        val preferences = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val savedDate = preferences.getString("dayline_steps_date", null)
+        val steps = if (savedDate == today) preferences.getInt("dayline_steps_today", 0) else 0
+        val goal = preferences.getInt("dayline_steps_goal", 10000).coerceAtLeast(1)
+        widgetIds.forEach {{ id ->
+            val views = RemoteViews(context.packageName, R.layout.dayline_steps_widget)
+            views.setTextViewText(R.id.dayline_steps_count, String.format(Locale.getDefault(), "%,d", steps))
+            views.setTextViewText(R.id.dayline_steps_goal, "$" + "{(steps * 100 / goal).coerceAtMost(100)}% цели · " + String.format(Locale.getDefault(), "%,d", goal))
+            views.setProgressBar(R.id.dayline_steps_progress, goal, steps.coerceAtMost(goal), false)
+            manager.updateAppWidget(id, views)
+        }}
+    }}
+}}
+'''
+provider_path.write_text(provider_source, encoding="utf-8")
+
+layout_dir = ROOT / "android/app/src/main/res/layout"
+layout_dir.mkdir(parents=True, exist_ok=True)
+(layout_dir / "dayline_steps_widget.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#171923"
+    android:orientation="vertical"
+    android:padding="16dp">
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="DAYLINE · ШАГИ"
+        android:textColor="#AAB4D0"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+    <TextView
+        android:id="@+id/dayline_steps_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="0"
+        android:textColor="#FFFFFF"
+        android:textSize="30sp"
+        android:textStyle="bold" />
+    <ProgressBar
+        android:id="@+id/dayline_steps_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_marginTop="8dp"
+        android:max="10000"
+        android:progress="0"
+        android:progressTint="#7C8CFF" />
+    <TextView
+        android:id="@+id/dayline_steps_goal"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="0% цели · 10 000"
+        android:textColor="#AAB4D0"
+        android:textSize="11sp" />
+</LinearLayout>
+""", encoding="utf-8")
+
+widget_info_dir = ROOT / "android/app/src/main/res/xml"
+widget_info_dir.mkdir(parents=True, exist_ok=True)
+(widget_info_dir / "dayline_steps_widget_info.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/dayline_steps_widget"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />
+""", encoding="utf-8")
