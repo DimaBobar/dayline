@@ -460,6 +460,26 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     ));
   }
 
+
+  Future<void> _showMoodHistory() async {
+    final records = moods.entries.where((e) => e.value is Map && (e.value as Map)['mood'] != null).toList()
+      ..sort((a, b) => b.key.compareTo(a.key));
+    await showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (ctx) => SafeArea(
+      child: Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('История настроения', style: Theme.of(ctx).textTheme.headlineSmall),
+        const SizedBox(height: 8),
+        if (records.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('Пока нет записей.')),
+        if (records.isNotEmpty) Flexible(child: ListView(shrinkWrap: true, children: records.take(90).map((e) {
+          final value = Map<String, dynamic>.from(e.value as Map);
+          final note = (value['note'] ?? '').toString();
+          final mood = (value['label'] ?? 'Настроение').toString();
+          final emoji = const {'Очень плохо':'😞','Плохо':'🙁','Нормально':'😐','Хорошо':'🙂','Отлично':'😄'}[mood] ?? '•';
+          return ListTile(contentPadding: EdgeInsets.zero, leading: Text(emoji, style: const TextStyle(fontSize: 24)), title: Text(mood), subtitle: note.isEmpty ? null : Text(note), trailing: Text(DateFormat('d MMM', 'ru').format(DateTime.parse(e.key + 'T12:00:00'))));
+        }).toList())),
+      ])),
+    ));
+  }
+
   Future<void> _settings() async {
     final city = TextEditingController(text: settings['city']?.toString() ?? 'Moscow');
     final latitude = TextEditingController(text: settings['latitude']?.toString() ?? '');
@@ -772,7 +792,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
             Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _showStepDetails, icon: const Icon(Icons.bar_chart), label: const Text('История за 7 дней'))),
           ])),
           const SizedBox(height: 12),
-          _sectionCard(context, title: 'Настроение', icon: Icons.mood, trailing: Text(DateFormat('d MMM', 'ru').format(now)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _sectionCard(context, title: 'Настроение', icon: Icons.mood, trailing: Row(mainAxisSize: MainAxisSize.min, children: [Text(DateFormat('d MMM', 'ru').format(now)), IconButton(onPressed: _showMoodHistory, icon: const Icon(Icons.history))]), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(todayMood['label']?.toString() ?? 'Как вы себя чувствуете?', style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: moodsList.map((m) => ChoiceChip(label: Text('${m.$2} ${m.$3}'), selected: todayMood['mood'] == m.$1, onSelected: (_) => _chooseMood(m.$1, m.$3))).toList()),
