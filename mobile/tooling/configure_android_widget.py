@@ -192,10 +192,12 @@ if replacements == 0:
     )
 if replacements == 0 and not re.search(r"(?m)^\s*minSdk\s*=\s*26\s*$|^\s*minSdkVersion\s+26\s*$", gradle_source):
     raise SystemExit("Could not set Android minSdk to 26 in the generated app Gradle file")
-# Persist the file when either compileSdk or minSdk changed. Previously this
-# only wrote on a minSdk change, silently discarding the compileSdk 36 update.
-if compile_replacements or replacements:
-    gradle_path.write_text(gradle_updated, encoding="utf-8")
+# Always persist the normalized Gradle file and print the effective values
+# so CI logs prove the API level used by the native Android build.
+gradle_path.write_text(gradle_updated, encoding="utf-8")
+print(f"Configured Android Gradle file: {gradle_path}")
+print("\n".join(line.strip() for line in gradle_updated.splitlines()
+                 if re.match(r"\s*(compileSdk|compileSdkVersion|minSdk|minSdkVersion)\b", line)))
 
 # Generate a small native widget provider and its resources after Flutter scaffolding.
 # The provider reads the values published by home_widget from shared preferences.
