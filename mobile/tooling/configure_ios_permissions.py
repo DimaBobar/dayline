@@ -24,6 +24,6 @@ project = ios / "Runner.xcodeproj/project.pbxproj"
 if project.exists():
     content = project.read_text(encoding="utf-8")
     marker = "PRODUCT_BUNDLE_IDENTIFIER = com.example.dayline_mobile;"
-    addition = marker + "\\n\\t\\t\\t\\tCODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;"
+    addition = marker + chr(10) + chr(9) * 4 + "CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;"
     content = content.replace(marker, addition)
     project.write_text(content, encoding="utf-8")
