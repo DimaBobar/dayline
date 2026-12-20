@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:cross_file/cross_file.dart';
@@ -699,6 +700,9 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       final health = Health();
       await health.configure();
       _healthReady = await health.requestAuthorization([HealthDataType.STEPS], permissions: [HealthDataAccess.READ]);
+      if (_healthReady && Platform.isIOS) {
+        try { await const MethodChannel('dayline/native_steps').invokeMethod<bool>('startHealthBackgroundUpdates'); } catch (_) {}
+      }
     } catch (_) {
       _healthReady = false;
     }
