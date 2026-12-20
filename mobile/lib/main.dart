@@ -296,6 +296,30 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
     });
   }
 
+  Future<void> _addEvent() async {
+    final name = TextEditingController();
+    final place = TextEditingController();
+    DateTime date = DateTime.now();
+    TimeOfDay time = TimeOfDay.now();
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
+      title: const Text('Новое событие'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, decoration: const InputDecoration(labelText: 'Название')),
+        TextField(controller: place, decoration: const InputDecoration(labelText: 'Место (необязательно)')),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(onPressed: () async { final d = await showDatePicker(context: ctx, initialDate: date, firstDate: DateTime(2000), lastDate: DateTime(2200)); if (d != null) setDialog(() => date = d); }, icon: const Icon(Icons.calendar_month), label: Text(_dateLabel(date))),
+        OutlinedButton.icon(onPressed: () async { final t = await showTimePicker(context: ctx, initialTime: time); if (t != null) setDialog(() => time = t); }, icon: const Icon(Icons.schedule), label: Text(time.format(ctx))),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')), FilledButton(onPressed: () async {
+        if (name.text.trim().isNotEmpty) {
+          final list = events..add({'id': _uid(), 'name': name.text.trim(), 'place': place.text.trim(), 'date': _dayKey(date), 'time': '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}'});
+          widget.data['events'] = list; await widget.save();
+        }
+        if (ctx.mounted) Navigator.pop(ctx);
+      }, child: const Text('Сохранить'))],
+    )));
+  }
+
   Future<void> _addImportantDate() async {
     final name = TextEditingController();
     DateTime selected = DateTime.now();
@@ -662,14 +686,15 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
             return CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero, value: checked, title: Text('${h['emoji'] ?? '•'}  ${h['name']}'), subtitle: Text('Серия: ${_habitStreak(h)} дн.'), onChanged: (v) => _toggleHabit(h['id'].toString(), v ?? false));
           }).toList())),
           const SizedBox(height: 12),
-          _sectionCard(context, title: 'Мысль дня', icon: Icons.format_quote, trailing: IconButton(onPressed: () => setState(() {}), icon: const Icon(Icons.refresh)), child: Builder(builder: (context) {
-            final q = _quotes[(now.year * 1000 + now.month * 31 + now.day) % _quotes.length];
+          _sectionCard(context, title: 'Мысль дня', icon: Icons.format_quote, trailing: IconButton(onPressed: () => setState(() { _quoteIndex = (_quoteIndex + 1 + DateTime.now().millisecond) % _quotes.length; }), icon: const Icon(Icons.refresh)), child: Builder(builder: (context) {
+            final q = _quotes[_quoteIndex % _quotes.length];
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('“${q.$1}”', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)), const SizedBox(height: 8), Text('— ${q.$2}', style: theme.textTheme.bodySmall)]);
           })),
           const SizedBox(height: 12),
-          _sectionCard(context, title: 'События', icon: Icons.event_note, trailing: IconButton(onPressed: () => _addSimpleRecord(title: 'Новое событие', hint: 'Название события', listKey: 'events', textKey: 'name'), icon: const Icon(Icons.add)), child: Column(children: [
-            if (events.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Добавьте событие, встречу или план.')),
-            ...events.map((e) => ListTile(contentPadding: EdgeInsets.zero, title: Text(e['name'].toString()), trailing: IconButton(onPressed: () => _deleteFrom('events', e['id'].toString()), icon: const Icon(Icons.close)))),
+          _sectionCard(context, title: 'События', icon: Icons.event_note, trailing: IconButton(onPressed: _addEvent, icon: const Icon(Icons.add)), child: Column(children: [
+            final todaysEvents = events.where((e) => e['date'] == _dayKey()).toList()..sort((a,b) => (a['time'] ?? '').toString().compareTo((b['time'] ?? '').toString()));
+            if (todaysEvents.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('На сегодня событий нет. Добавьте встречу или напоминание.')),
+            ...todaysEvents.map((e) => ListTile(contentPadding: EdgeInsets.zero, leading: Text((e['time'] ?? '—').toString(), style: theme.textTheme.labelLarge), title: Text(e['name'].toString()), subtitle: Text((e['place'] ?? 'Место не указано').toString()), trailing: IconButton(onPressed: () => _deleteFrom('events', e['id'].toString()), icon: const Icon(Icons.close)))),
           ])),
           const SizedBox(height: 12),
           _sectionCard(context, title: 'Важные даты', icon: Icons.calendar_month, trailing: IconButton(onPressed: _addImportantDate, icon: const Icon(Icons.add)), child: Column(children: [
