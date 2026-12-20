@@ -475,6 +475,8 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     double glassStrength = ((settings['glass'] ?? 72) as num).toDouble();
     bool glass = glassStrength > 0;
     String sex = (settings['sex'] ?? 'other').toString();
+    String calorieFormula = (settings['calorieFormula'] ?? 'simple').toString();
+    String historyPeriod = (settings['historyPeriod'] ?? '7').toString();
     List<String> targets = (settings['targets'] as List? ?? ['USD','GBP','CNY']).map((e) => e.toString()).toList();
     bool moodNotes = settings['moodNotes'] != false;
     await showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (ctx) => StatefulBuilder(builder: (ctx, setDialog) => SafeArea(
@@ -501,12 +503,14 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
         Row(children: [Expanded(child: TextField(controller: weight, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Вес, кг'))), const SizedBox(width: 8), Expanded(child: TextField(controller: height, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Рост, см')))]),
         Row(children: [Expanded(child: TextField(controller: age, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Возраст'))), const SizedBox(width: 8), Expanded(child: TextField(controller: stride, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Шаг, м')))]),
         DropdownButtonFormField<String>(value: sex, decoration: const InputDecoration(labelText: 'Пол (для оценки калорий)'), items: const [DropdownMenuItem(value: 'other', child: Text('Не указывать')), DropdownMenuItem(value: 'male', child: Text('Мужской')), DropdownMenuItem(value: 'female', child: Text('Женский'))], onChanged: (v) => setDialog(() => sex = v ?? sex)),
+        DropdownButtonFormField<String>(value: calorieFormula, decoration: const InputDecoration(labelText: 'Расчёт калорий'), items: const [DropdownMenuItem(value: 'simple', child: Text('Упрощённая оценка')), DropdownMenuItem(value: 'profile', child: Text('С учётом веса и длины шага'))], onChanged: (v) => setDialog(() => calorieFormula = v ?? calorieFormula)),
+        DropdownButtonFormField<String>(value: historyPeriod, decoration: const InputDecoration(labelText: 'Период истории шагов'), items: const [DropdownMenuItem(value: '7', child: Text('7 дней')), DropdownMenuItem(value: '30', child: Text('30 дней'))], onChanged: (v) => setDialog(() => historyPeriod = v ?? historyPeriod)),
         TextField(controller: goal, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Цель шагов')),
         SwitchListTile(value: moodNotes, onChanged: (v) => setDialog(() => moodNotes = v), title: const Text('Заметки к настроению'), contentPadding: EdgeInsets.zero),
         const SizedBox(height: 16),
         SizedBox(width: double.infinity, child: FilledButton(onPressed: () async {
           final s = settings;
-          s.addAll({'theme': theme, 'glass': glass ? glassStrength : 0, 'city': city.text.trim().isEmpty ? 'Moscow' : city.text.trim(), 'latitude': double.tryParse(latitude.text.replaceAll(',', '.')), 'longitude': double.tryParse(longitude.text.replaceAll(',', '.')), 'units': units, 'base': base, 'targets': targets, 'sex': sex,
+          s.addAll({'theme': theme, 'glass': glass ? glassStrength : 0, 'city': city.text.trim().isEmpty ? 'Moscow' : city.text.trim(), 'latitude': double.tryParse(latitude.text.replaceAll(',', '.')), 'longitude': double.tryParse(longitude.text.replaceAll(',', '.')), 'units': units, 'base': base, 'targets': targets, 'sex': sex, 'calorieFormula': calorieFormula, 'historyPeriod': historyPeriod,
             'weight': double.tryParse(weight.text) ?? 75.0, 'height': double.tryParse(height.text) ?? 175.0,
             'age': int.tryParse(age.text) ?? 25, 'stride': double.tryParse(stride.text.replaceAll(',', '.')) ?? 0.75,
             'goal': int.tryParse(goal.text) ?? 10000, 'moodNotes': moodNotes});
@@ -722,7 +726,9 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
             ...history.reversed.map((e) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(_dateLabel(DateTime.parse(e.key + 'T12:00:00'))), trailing: Text(NumberFormat.decimalPattern('ru').format(e.value) + ' шагов'))),
             const Divider(),
             Text('Расстояние: ' + (_stepsToday() * ((settings['stride'] as num?)?.toDouble() ?? .75) / 1000).toStringAsFixed(2) + ' км', style: Theme.of(ctx).textTheme.titleMedium),
-            Text('Оценка калорий: ' + (_stepsToday() * .04).round().toString() + ' ккал', style: Theme.of(ctx).textTheme.bodyMedium),
+            final calories = settings['calorieFormula'] == 'profile' ? (_stepsToday() * ((settings['stride'] as num?)?.toDouble() ?? .75) * ((settings['weight'] as num?)?.toDouble() ?? 75) * .0005).round() : (_stepsToday() * .04).round();
+            Text('Оценка калорий: $calories ккал', style: Theme.of(ctx).textTheme.bodyMedium),
+            Text('Активность (приблизительно): ${(_stepsToday() / 100).round()} мин', style: Theme.of(ctx).textTheme.bodyMedium),
             const SizedBox(height: 8), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: () async { await _syncStepHistory(); if (ctx.mounted) Navigator.pop(ctx); }, icon: const Icon(Icons.sync), label: const Text('Обновить историю'))),
           ])),
         ));
