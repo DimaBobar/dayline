@@ -9,6 +9,7 @@ import 'package:pedometer/pedometer.dart';
 import 'package:health/health.dart';
 import 'package:home_widget/home_widget.dart';
 import 'dart:async';
+import 'dart:ui';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -455,6 +456,7 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
   }
 
   Future<void> _initSteps() async {
+    try { await HomeWidget.setAppGroupId('group.com.dayline.mobile'); } catch (_) {}
     try {
       final health = Health();
       await health.configure();
@@ -510,9 +512,12 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
 
   Future<void> _onSensorSteps(int sensorSteps) async {
     final today = _dayKey();
-    if (_baselineDay != today) {
+    if (_baselineDay != today || !_sensorBaselineReady) {
       _baselineDay = today;
       _sensorBaseline = sensorSteps;
+      _sensorBaselineReady = true;
+      if (!_healthReady) { _stepStatus = 'Датчик подключён · синхронизируем историю'; if (mounted) setState(() {}); }
+      return;
     }
     final sensorToday = (sensorSteps - _sensorBaseline).clamp(0, 1000000);
     final current = _stepsToday();
@@ -665,7 +670,7 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
   Widget _sectionCard(BuildContext context, {required String title, required IconData icon, required Widget child, Widget? trailing}) {
     final theme = Theme.of(context);
     final glass = ((settings['glass'] ?? 72) as num).toDouble() > 0;
-    return Container(
+    return ClipRRect(borderRadius: BorderRadius.circular(22), child: BackdropFilter(filter: ImageFilter.blur(sigmaX: glass ? 18 : 0, sigmaY: glass ? 18 : 0), child: Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: theme.colorScheme.onSurface.withOpacity(glass ? .10 : .04)),
@@ -680,6 +685,6 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
         Row(children: [Icon(icon, size: 19, color: theme.colorScheme.primary), const SizedBox(width: 9), Expanded(child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))), if (trailing != null) trailing]),
         const SizedBox(height: 12), child,
       ]),
-    );
+    )));
   }
 }
