@@ -221,6 +221,13 @@ SWIFT
     </plist>
   PLIST
 
+# Xcode 16+ can create a dependency cycle while extracting App Intents
+# metadata for the Runner bundle when a WidgetKit extension is embedded.
+# Dayline does not use App Intents, so disable this unrelated build phase.
+app_target.build_configurations.each do |config|
+  config.build_settings['ENABLE_APP_INTENTS_METADATA_GENERATION'] = 'NO'
+end
+
 widget_target.build_configurations.each do |config|
   settings = config.build_settings
   settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.example.dayline_mobile.DaylineStepsWidget'
