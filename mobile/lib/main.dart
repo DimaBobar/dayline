@@ -112,9 +112,9 @@ class _DaylineAppState extends State<DaylineApp> {
       scaffoldBackgroundColor: bg,
       colorScheme: ColorScheme.fromSeed(seedColor: accent, brightness: light ? Brightness.light : Brightness.dark),
       appBarTheme: AppBarTheme(backgroundColor: bg, foregroundColor: light ? const Color(0xFF172019) : const Color(0xFFF0F4F0), elevation: 0),
-      cardColor: light ? Colors.white.withValues(alpha: .82) : const Color(0xFF1A221E).withValues(alpha: .88),
+      cardColor: light ? Colors.white.withOpacity(.82) : const Color(0xFF1A221E).withOpacity(.88),
       inputDecorationTheme: InputDecorationTheme(
-        filled: true, fillColor: light ? const Color(0xFFE7ECE7) : Colors.white.withValues(alpha: .055),
+        filled: true, fillColor: light ? const Color(0xFFE7ECE7) : Colors.white.withOpacity(.055),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
       ),
     );
@@ -443,7 +443,7 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
           Text(DateFormat('EEEE, d MMMM', 'ru').format(now), style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
           const SizedBox(height: 8),
           Text(greeting, style: theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1)),
-          Text('Вот что важно сегодня.', style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: .68))),
+          Text('Вот что важно сегодня.', style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface.withOpacity(.68))),
           const SizedBox(height: 20),
           _sectionCard(context, title: 'Погода', icon: Icons.cloud_outlined, trailing: IconButton(onPressed: _loadWeather, icon: const Icon(Icons.refresh)), child: _weatherBusy && _weatherText == null ? const LinearProgressIndicator() : Text(_weatherText ?? _weatherError ?? 'Загружаем прогноз…', style: theme.textTheme.bodyMedium?.copyWith(height: 1.6))),
           const SizedBox(height: 12),
@@ -453,7 +453,7 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
             Text(NumberFormat.decimalPattern('ru').format(_stepsToday()), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
             Text('из ${settings['goal'] ?? 10000} шагов · ${(_stepsToday() * ((settings['stride'] as num?)?.toDouble() ?? .75)).round()} м', style: theme.textTheme.bodyMedium),
             const SizedBox(height: 8), ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (_stepsToday() / ((settings['goal'] as num?)?.toDouble() ?? 10000)).clamp(0, 1), minHeight: 8)),
-            const SizedBox(height: 8), Text('Нативный фоновый подсчёт и виджеты Lock Screen/Home Screen будут подключены в платформенном слое iOS/Android.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: .65))),
+            const SizedBox(height: 8), Text('Нативный фоновый подсчёт и виджеты Lock Screen/Home Screen будут подключены в платформенном слое iOS/Android.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(.65))),
           ])),
           const SizedBox(height: 12),
           _sectionCard(context, title: 'Настроение', icon: Icons.mood, trailing: Text(DateFormat('d MMM', 'ru').format(now)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -496,7 +496,7 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
             }),
           ])),
           const SizedBox(height: 24),
-          Center(child: Text('DAYLINE · твой день без лишнего', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: .5)))),
+          Center(child: Text('DAYLINE · твой день без лишнего', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(.5)))),
         ]),
       ),
     );
@@ -508,12 +508,12 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: theme.colorScheme.onSurface.withValues(alpha: glass ? .10 : .04)),
+        border: Border.all(color: theme.colorScheme.onSurface.withOpacity(glass ? .10 : .04)),
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [
-          theme.cardColor.withValues(alpha: glass ? .90 : 1),
-          theme.cardColor.withValues(alpha: glass ? .70 : 1),
+          theme.cardColor.withOpacity(glass ? .90 : 1),
+          theme.cardColor.withOpacity(glass ? .70 : 1),
         ]),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 24, offset: const Offset(0, 10))],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(.12), blurRadius: 24, offset: const Offset(0, 10))],
       ),
       padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
