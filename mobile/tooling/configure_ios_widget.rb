@@ -226,7 +226,7 @@ SWIFT
 # Dayline does not use App Intents, so disable this unrelated build phase.
 # Keep the generated app and its embedded extension on an explicit, matching
 # bundle-identifier hierarchy. Flutter scaffolding is regenerated in CI.
-runner_bundle_id = 'com.example.dayline_mobile'
+runner_bundle_id = 'com.dayline.mobile'
 app_target.build_configurations.each do |config|
   config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = runner_bundle_id
   config.build_settings['ENABLE_APP_INTENTS_METADATA_GENERATION'] = 'NO'
@@ -234,7 +234,7 @@ end
 
 widget_target.build_configurations.each do |config|
   settings = config.build_settings
-  settings['PRODUCT_BUNDLE_IDENTIFIER'] = "#{runner_bundle_id}.DaylineStepsWidget"
+  settings['PRODUCT_BUNDLE_IDENTIFIER'] = "#{runner_bundle_id}.stepswidget"
   settings['PRODUCT_NAME'] = '$(TARGET_NAME)'
   settings['INFOPLIST_FILE'] = 'DaylineStepsWidget/Info.plist'
   settings['CODE_SIGN_ENTITLEMENTS'] = 'DaylineStepsWidget/DaylineStepsWidget.entitlements'
@@ -307,5 +307,13 @@ if File.exist?(app_delegate_path)
   end
 end
 
+# Fail early if the extension identifier does not use the app identifier as its prefix.
+runner_ids = app_target.build_configurations.map { |config| config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] }.uniq
+widget_ids = widget_target.build_configurations.map { |config| config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] }.uniq
+abort "Invalid Runner bundle identifiers: #{runner_ids.inspect}" unless runner_ids.all? { |bundle_id| bundle_id == runner_bundle_id }
+abort "Invalid widget bundle identifiers: #{widget_ids.inspect}" unless widget_ids.all? { |bundle_id| bundle_id.start_with?("#{runner_bundle_id}.") }
+
 project.save
+puts "Runner bundle identifier: #{runner_bundle_id}"
+puts "Widget bundle identifier: #{runner_bundle_id}.stepswidget"
 puts 'DaylineStepsWidget target and HealthKit background bridge configured.'
