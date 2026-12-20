@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101513">
 <title>Dayline — личная панель</title>
 <style>
@@ -924,4 +924,25 @@ main.grid > .card{
 
 /* Weather hourly modal: shared currency-sheet design + scalable weather artwork */
 .weather-ios-modal{width:min(760px,100%)}.weather-ios-modal #weatherDetails{min-width:0}.weather-ios-modal .detail-current{background:linear-gradient(135deg,rgba(138,180,255,.18),rgba(255,255,255,.035));border-color:var(--line)}.weather-ios-modal .detail-stat,.weather-ios-modal .hour-item,.weather-ios-modal .daily-item{background:rgba(142,142,147,.09);border-color:var(--line)}.weather-ios-modal .hourly-strip{gap:8px;padding:3px 1px 12px}.weather-ios-modal .hour-item{flex-basis:94px;border-radius:17px}.weather-svg{width:1.55em;height:1.55em;display:inline-block;vertical-align:middle;overflow:visible;color:var(--accent);stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}.weather-icon .weather-svg{width:1.15em;height:1.15em}.detail-icon .weather-svg{width:1.05em;height:1.05em}.hour-icon .weather-svg,.forecast-symbol .weather-svg,.daily-icon .weather-svg{width:1.35em;height:1.35em}.wx-sun .wx-sun{fill:rgba(245,196,107,.2);stroke:#f5c46b}.wx-sun .wx-rays{stroke:#f5c46b}.wx-partly .wx-sun{fill:rgba(245,196,107,.18);stroke:#f5c46b}.wx-cloud .wx-cloud,.wx-partly .wx-cloud,.wx-rain .wx-cloud,.wx-snow .wx-cloud,.wx-fog .wx-cloud,.wx-storm .wx-cloud{fill:rgba(138,180,255,.13);stroke:#a9c5ee}.wx-rain .wx-rain{stroke:#8ab4ff;stroke-width:2}.wx-snow .wx-snow{stroke:#b9d9ff;stroke-width:1.7}.wx-fog .wx-line{stroke:#9aabc2;stroke-width:1.7}.wx-storm .wx-bolt{fill:#f5c46b;stroke:#f5c46b;stroke-width:1}.wx-sun .wx-sun,.wx-partly .wx-sun{transform-origin:12px 10px;animation:wxSunTurn 18s linear infinite}.wx-cloud .wx-cloud,.wx-partly .wx-cloud{transform-origin:center;animation:wxCloudFloat 4s ease-in-out infinite}.wx-rain .wx-rain{animation:wxRain 1s ease-in-out infinite alternate}.wx-snow .wx-snow{animation:wxSnow 2.4s ease-in-out infinite alternate}@keyframes wxSunTurn{to{transform:rotate(360deg)}}@keyframes wxCloudFloat{50%{transform:translateX(1px) translateY(-1px)}}@keyframes wxRain{to{transform:translateY(1.5px);opacity:.65}}@keyframes wxSnow{to{transform:translateY(1.5px);opacity:.7}}@media(max-width:680px){.weather-ios-modal{width:100%;height:100dvh;max-height:100dvh;border-radius:0;padding:calc(20px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));border:0}.weather-ios-modal .detail-current{grid-template-columns:1fr;gap:12px;padding:16px}.weather-ios-modal .detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.weather-ios-modal .daily-item{grid-template-columns:minmax(75px,1fr) 28px minmax(75px,1fr) 76px;gap:5px;padding:10px 7px}.weather-ios-modal .daily-desc{display:none}}@media(prefers-reduced-motion:reduce){.weather-svg *{animation:none!important}}
+</style>
+
+<style id="dayline-iphone-safe-area-fix">
+/* iPhone: keep the dashboard controls and settings header below the status bar / Dynamic Island. */
+@media(max-width:680px){
+  .shell{
+    padding-top:calc(14px + env(safe-area-inset-top));
+  }
+  .settings-modal.ios-modal{
+    padding:0 18px calc(22px + env(safe-area-inset-bottom));
+  }
+  .settings-modal>.settings-modal-head{
+    margin:0 -18px 15px;
+    padding:calc(16px + env(safe-area-inset-top)) 18px 13px;
+    min-height:calc(78px + env(safe-area-inset-top));
+  }
+  .settings-modal .settings-exit-button{
+    min-height:46px;
+    padding:10px 13px;
+  }
+}
 </style>
