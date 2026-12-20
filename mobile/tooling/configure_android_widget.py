@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 ANDROID = "{http://schemas.android.com/apk/res/android}"
+ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
 manifest_path = ROOT / "android/app/src/main/AndroidManifest.xml"
 strings_path = ROOT / "android/app/src/main/res/values/strings.xml"
 main_source_dir = ROOT / "android/app/src/main"
@@ -156,6 +157,15 @@ for activity_path in main_activity_files:
 
 ET.indent(tree, space="    ")
 tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
+
+# Flutter's embedding detector reads the literal android:name prefix. Keep the
+# standard Android namespace prefix when ElementTree serializes the manifest.
+manifest_text = manifest_path.read_text(encoding="utf-8")
+if 'android:name="flutterEmbedding"' not in manifest_text or 'android:value="2"' not in manifest_text:
+    raise SystemExit("AndroidManifest.xml does not expose Flutter embedding v2 using the android namespace")
+if 'android:name="io.flutter.app.FlutterApplication"' in manifest_text:
+    raise SystemExit("Legacy FlutterApplication embedding reference remains in AndroidManifest.xml")
+print("Verified AndroidManifest.xml declares Flutter embedding v2 with the android namespace")
 
 strings_path.parent.mkdir(parents=True, exist_ok=True)
 if strings_path.exists():
