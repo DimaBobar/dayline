@@ -225,22 +225,24 @@ for package_root in package_roots:
 patched_plugins = []
 for plugin_gradle_path in plugin_gradle_files:
     plugin_source = plugin_gradle_path.read_text(encoding="utf-8")
-    plugin_updated = re.sub(
-        r"(?m)^([ \t]*compileSdk[ \t]*=[ \t]*)[^\r\n]+",
-        r"\g<1>36",
-        plugin_source,
-    )
-    plugin_updated = re.sub(
-        r"(?m)^([ \t]*compileSdkVersion[ \t]+)[^\r\n]+",
-        r"\g<1>36",
-        plugin_updated,
-    )
-    plugin_updated = re.sub(
-        r"(?m)^([ \t]*compileSdkVersion[ \t]*\()[^\r\n)]+\)",
-        r"\g<1>36)",
-        plugin_updated,
-    )
-    if plugin_updated != plugin_source:
+    lines = plugin_source.splitlines()
+    is_kotlin_dsl = plugin_gradle_path.name.endswith(".kts")
+    sdk_line = "compileSdk = 36" if is_kotlin_dsl else "compileSdkVersion 36"
+    sdk_line_found = False
+    for index, line in enumerate(lines):
+        if re.match(r"^\\s*compileSdk(?:Version)?\\b", line) and not line.lstrip().startswith("//"):
+            indent = line[:len(line) - len(line.lstrip())]
+            lines[index] = indent + sdk_line
+            sdk_line_found = True
+    if not sdk_line_found:
+        for index, line in enumerate(lines):
+            if re.match(r"^\\s*android\\s*\\{\\s*$", line):
+                indent = line[:len(line) - len(line.lstrip())] + "    "
+                lines.insert(index + 1, indent + sdk_line)
+                sdk_line_found = True
+                break
+    plugin_updated = "\\n".join(lines) + ("\\n" if plugin_source.endswith("\\n") else "")
+    if sdk_line_found and plugin_updated != plugin_source:
         plugin_gradle_path.write_text(plugin_updated, encoding="utf-8")
         patched_plugins.append(str(plugin_gradle_path))
 print(f"Found {len(package_roots)} resolved Dart package roots")
