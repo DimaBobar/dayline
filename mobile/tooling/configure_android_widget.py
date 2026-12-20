@@ -202,7 +202,7 @@ class DaylineStepsWidgetProvider : AppWidgetProvider() {{
         widgetIds.forEach {{ id ->
             val views = RemoteViews(context.packageName, R.layout.dayline_steps_widget)
             views.setTextViewText(R.id.dayline_steps_count, String.format(Locale.getDefault(), "%,d", steps))
-            views.setTextViewText(R.id.dayline_steps_goal, "$" + "{(steps * 100 / goal).coerceAtMost(100)}% цели · " + String.format(Locale.getDefault(), "%,d", goal))
+            views.setTextViewText(R.id.dayline_steps_goal, "${{(steps * 100 / goal).coerceAtMost(100)}}% цели · " + String.format(Locale.getDefault(), "%,d", goal))
             views.setProgressBar(R.id.dayline_steps_progress, goal, steps.coerceAtMost(goal), false)
             manager.updateAppWidget(id, views)
         }}
