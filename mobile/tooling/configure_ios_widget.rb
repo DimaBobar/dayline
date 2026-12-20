@@ -262,6 +262,14 @@ unless embed_phase.files_references.include?(widget_target.product_reference)
   build_file.settings = { 'ATTRIBUTES' => ['CodeSignOnCopy', 'RemoveHeadersOnCopy'] }
 end
 
+# Embed App Extensions must run after Flutter's Thin Binary phase. If the
+# extension-copy phase appears before Thin Binary, modern Xcode can infer a
+# cycle through Runner/Info.plist and ExtractAppIntentsMetadata.
+thin_binary_phase = app_target.shell_script_build_phases.find { |phase| phase.name == 'Thin Binary' }
+abort 'Runner Thin Binary build phase not found' unless thin_binary_phase
+app_target.build_phases.delete(embed_phase)
+thin_binary_index = app_target.build_phases.index(thin_binary_phase)
+app_target.build_phases.insert(thin_binary_index + 1, embed_phase)
 
 runner_group = project.main_group.find_subpath('Runner', true)
 background_path = '../DaylineStepsWidget/DaylineHealthBackground.swift'
