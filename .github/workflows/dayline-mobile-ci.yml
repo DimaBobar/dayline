@@ -46,6 +46,8 @@ jobs:
           cache: true
       - run: flutter create --platforms=ios,android --project-name=dayline_mobile --org=com.example --no-pub .
       - run: python tooling/configure_ios_permissions.py
+      - run: gem install xcodeproj --no-document
+      - run: ruby tooling/configure_ios_widget.rb
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
