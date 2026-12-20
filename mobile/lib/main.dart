@@ -423,10 +423,13 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
   Future<void> _addImportantDate() async {
     final name = TextEditingController();
     DateTime selected = DateTime.now();
+    String kind = 'other';
     await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
       title: const Text('Важная дата'),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         TextField(controller: name, decoration: const InputDecoration(labelText: 'Название')),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(value: kind, decoration: const InputDecoration(labelText: 'Тип даты'), items: const [DropdownMenuItem(value: 'birthday', child: Text('День рождения')), DropdownMenuItem(value: 'trip', child: Text('Поездка')), DropdownMenuItem(value: 'deadline', child: Text('Дедлайн')), DropdownMenuItem(value: 'other', child: Text('Другое'))], onChanged: (v) => setDialog(() => kind = v ?? kind)),
         const SizedBox(height: 12),
         OutlinedButton.icon(onPressed: () async { final d = await showDatePicker(context: ctx, initialDate: selected, firstDate: DateTime(1900), lastDate: DateTime(2200)); if (d != null) setDialog(() => selected = d); }, icon: const Icon(Icons.calendar_month), label: Text(_dateLabel(selected))),
       ]),
@@ -469,7 +472,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
         Text('История настроения', style: Theme.of(ctx).textTheme.headlineSmall),
         const SizedBox(height: 8),
         if (records.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('Пока нет записей.')),
-        if (records.isNotEmpty) Flexible(child: ListView(shrinkWrap: true, children: records.take(90).map((e) {
+        if (records.isNotEmpty) ConstrainedBox(constraints: const BoxConstraints(maxHeight: 450), child: ListView(shrinkWrap: true, children: records.take(90).map((e) {
           final value = Map<String, dynamic>.from(e.value as Map);
           final note = (value['note'] ?? '').toString();
           final mood = (value['label'] ?? 'Настроение').toString();
@@ -829,7 +832,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
               final date = DateTime.tryParse('${d['date']}T12:00:00') ?? now;
               final diff = DateTime(date.year, date.month, date.day).difference(DateTime(now.year, now.month, now.day)).inDays;
               final label = diff > 0 ? 'Через $diff дн.' : diff == 0 ? 'Сегодня' : 'Прошло ${diff.abs()} дн.';
-              return ListTile(contentPadding: EdgeInsets.zero, title: Text(d['name'].toString()), subtitle: Text(_dateLabel(date)), trailing: Row(mainAxisSize: MainAxisSize.min, children: [Text(label, style: theme.textTheme.labelSmall), IconButton(onPressed: () => _deleteFrom('dates', d['id'].toString()), icon: const Icon(Icons.close))]));
+              return ListTile(contentPadding: EdgeInsets.zero, title: Text(d['name'].toString()), subtitle: Text('${_dateLabel(date)} · ${{'birthday':'День рождения','trip':'Поездка','deadline':'Дедлайн','other':'Другое'}[d['kind']] ?? 'Другое'}'), trailing: Row(mainAxisSize: MainAxisSize.min, children: [Text(label, style: theme.textTheme.labelSmall), IconButton(onPressed: () => _deleteFrom('dates', d['id'].toString()), icon: const Icon(Icons.close))]));
             }),
           ])),
           const SizedBox(height: 24),
