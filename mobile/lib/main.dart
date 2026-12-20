@@ -214,9 +214,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       final wind = current['wind_speed_10m'];
       final code = current['weather_code'] as int? ?? 0;
       final description = _weatherCode(code);
-      _weatherText = '${place['name']}, ${place['country'] ?? ''}
-$temp$unit · $description
-Ощущается как $apparent$unit · влажность $humidity% · ветер $wind км/ч';
+      _weatherText = '${place['name']}, ${place['country'] ?? ''} — $temp$unit · $description — Ощущается как $apparent$unit · влажность $humidity% · ветер $wind км/ч';
       final daily = Map<String, dynamic>.from(json['daily'] as Map);
       final times = daily['time'] as List? ?? [];
       final max = daily['temperature_2m_max'] as List? ?? [];
@@ -225,11 +223,7 @@ $temp$unit · $description
       for (var i = 0; i < times.length && i < 7; i++) {
         forecast.add('${DateFormat('EEE d.MM', 'ru').format(DateTime.parse(times[i] as String))}: ${min[i]}° / ${max[i]}°');
       }
-      _weatherText = '$_weatherText
-
-Прогноз на 7 дней
-${forecast.join('
-')}';
+      _weatherText = '$_weatherText · Прогноз на 7 дней: ${forecast.join(' · ')}';
       widget.data['weatherData'] = {'place': place, 'current': current, 'hourly': json['hourly'], 'daily': daily, 'timezone': json['timezone'], 'at': DateTime.now().toIso8601String()};
       widget.data['weatherCache'] = {'at': DateTime.now().toIso8601String(), 'text': _weatherText};
       await widget.save();
@@ -304,7 +298,7 @@ ${forecast.join('
       if (response.statusCode != 200) throw Exception('Курсы недоступны');
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       final rates = Map<String, dynamic>.from(json['rates'] as Map? ?? {});
-      _ratesText = 'К 1 $base · дата курса ${json['date']}\\n${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
+      _ratesText = 'К 1 $base · дата курса ${json['date']} · ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
       widget.data['rateData'] = {'base': base, 'date': json['date'], 'rates': rates};
       widget.data['rateCache'] = {'at': DateTime.now().toIso8601String(), 'text': _ratesText};
       await widget.save();
