@@ -10,6 +10,8 @@ import 'package:health/health.dart';
 import 'package:home_widget/home_widget.dart';
 import 'dart:async';
 import 'dart:ui';
+import 'dart:io' show Platform;
+import 'package:permission_handler/permission_handler.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -689,6 +691,10 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
 
   Future<void> _initSteps() async {
     try { await HomeWidget.setAppGroupId('group.com.dayline.mobile'); } catch (_) {}
+    if (Platform.isAndroid) {
+      final permission = await Permission.activityRecognition.request();
+      if (!permission.isGranted && mounted) setState(() => _stepStatus = 'Разрешите распознавание активности в настройках Android.');
+    }
     try {
       final health = Health();
       await health.configure();
