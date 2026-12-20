@@ -124,7 +124,7 @@ if not main_activity_files:
 
 for activity_path in main_activity_files:
     source = activity_path.read_text(encoding="utf-8")
-    updated = re.sub(r"\\bFlutterActivity\\b", "FlutterFragmentActivity", source)
+    updated = re.sub(r"\bFlutterActivity\b", "FlutterFragmentActivity", source)
     if updated != source:
         activity_path.write_text(updated, encoding="utf-8")
     if "FlutterFragmentActivity" not in updated:
