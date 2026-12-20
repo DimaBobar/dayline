@@ -172,8 +172,6 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
   bool _weatherBusy = false;
   bool _ratesBusy = false;
   final TextEditingController _amountController = TextEditingController(text: '1');
-  String _convertFrom = 'EUR';
-  String _convertTo = 'USD';
   int _quoteIndex = (DateTime.now().year * 1000 + DateTime.now().month * 31 + DateTime.now().day) % _quotes.length;
   StreamSubscription<StepCount>? _stepSubscription;
   String _stepStatus = 'Проверяем доступ к шагам…';
@@ -380,7 +378,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
         ]),
         const SizedBox(height: 12), Text(result.isFinite ? '${NumberFormat('#,##0.00##', 'ru').format(result)} $to' : 'Курс для выбранной валюты недоступен', style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
         const Divider(), Text('История за 30 дней', style: Theme.of(ctx).textTheme.titleMedium),
-        if (historyError != null) Text(historyError!),
+        if (historyError != null) Text(historyError),
         if (history.isEmpty && historyError == null) const Text('История пока недоступна.'),
         ...history.take(30).map((e) {
           final values = Map<String, dynamic>.from(e.value as Map? ?? {});
