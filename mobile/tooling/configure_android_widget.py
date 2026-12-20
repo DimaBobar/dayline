@@ -199,6 +199,35 @@ print(f"Configured Android Gradle file: {gradle_path}")
 print("\n".join(line.strip() for line in gradle_updated.splitlines()
                  if re.match(r"\s*(compileSdk|compileSdkVersion|minSdk|minSdkVersion)\b", line)))
 
+# Flutter plugins can retain the Flutter SDK's older compileSdk even when the
+# app module is raised to API 36. Normalize cached plugin Android modules after
+# dependency resolution so AAR metadata checks see a consistent API level.
+pub_cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
+if pub_cache.exists():
+    plugin_gradle_files = list(pub_cache.glob("*/android/build.gradle")) + list(
+        pub_cache.glob("*/android/build.gradle.kts")
+    )
+    patched_plugins = []
+    for plugin_gradle_path in plugin_gradle_files:
+        plugin_source = plugin_gradle_path.read_text(encoding="utf-8")
+        plugin_updated, count = re.subn(
+            r"(?m)^(\s*compileSdk\s*=\s*)(?:flutter\.compileSdkVersion|\d+)\s*$",
+            r"\g<1>36",
+            plugin_source,
+        )
+        if count == 0:
+            plugin_updated, count = re.subn(
+                r"(?m)^(\s*compileSdkVersion\s+)(?:flutter\.compileSdkVersion|\d+)\s*$",
+                r"\g<1>36",
+                plugin_source,
+            )
+        if count:
+            plugin_gradle_path.write_text(plugin_updated, encoding="utf-8")
+            patched_plugins.append(str(plugin_gradle_path))
+    print(f"Aligned {len(patched_plugins)} cached Android plugin module(s) to compileSdk 36")
+    for plugin_path in patched_plugins:
+        print(f"  {plugin_path}")
+
 # Generate a small native widget provider and its resources after Flutter scaffolding.
 # The provider reads the values published by home_widget from shared preferences.
 package_line = re.search(r"(?m)^\s*package\s+([A-Za-z0-9_.]+)", main_activity_files[0].read_text(encoding="utf-8"))
