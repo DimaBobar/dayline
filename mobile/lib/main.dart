@@ -454,7 +454,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       ]),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')), FilledButton(onPressed: () async {
         if (name.text.trim().isNotEmpty) {
-          final list = dates..add({'id': _uid(), 'name': name.text.trim(), 'date': _dayKey(selected)});
+          final list = dates..add({'id': _uid(), 'name': name.text.trim(), 'date': _dayKey(selected), 'kind': kind});
           widget.data['dates'] = list; await widget.save();
         }
         if (ctx.mounted) Navigator.pop(ctx);
