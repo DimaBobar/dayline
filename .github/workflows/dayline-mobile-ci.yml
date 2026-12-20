@@ -282,3 +282,71 @@ jobs:
           path: mobile/build/ios/iphonesimulator/Runner.app
           if-no-files-found: error
           retention-days: 7
+
+  ios-personal-sideload:
+    name: iOS personal sideload IPA (unsigned)
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Preserve app files before platform scaffolding
+        run: |
+          cp pubspec.yaml /tmp/dayline-pubspec.yaml
+          cp lib/main.dart /tmp/dayline-main.dart
+          cp test/widget_test.dart /tmp/dayline-test.dart
+
+      - name: Generate Flutter iOS scaffolding
+        run: flutter create --platforms=ios --project-name=dayline_mobile --org=com.example --no-pub --overwrite .
+
+      - name: Restore app files
+        run: |
+          cp /tmp/dayline-pubspec.yaml pubspec.yaml
+          cp /tmp/dayline-main.dart lib/main.dart
+          cp /tmp/dayline-test.dart test/widget_test.dart
+
+      - name: Configure personal sideload build
+        run: python tooling/configure_ios_personal_sideload.py
+
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+
+      - name: Install CocoaPods dependencies
+        run: |
+          cd ios
+          pod install
+
+      - name: Build device-targeted iOS app without signing
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA for AltStore signing
+        run: |
+          APP_PATH="build/ios/iphoneos/Runner.app"
+          test -d "$APP_PATH"
+          mkdir -p /tmp/dayline-ipa/Payload
+          cp -R "$APP_PATH" /tmp/dayline-ipa/Payload/Runner.app
+          cd /tmp/dayline-ipa
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/dayline-personal-unsigned.ipa" Payload
+          test -s "$GITHUB_WORKSPACE/dayline-personal-unsigned.ipa"
+
+      - name: Upload personal sideload IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: dayline-personal-unsigned-ipa
+          path: dayline-personal-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+
