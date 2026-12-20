@@ -5,6 +5,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:pedometer/pedometer.dart';
+import 'package:health/health.dart';
+import 'package:home_widget/home_widget.dart';
+import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -146,7 +150,7 @@ class DashboardPage extends StatefulWidget {
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
-class _DashboardPageState extends State<DashboardPage> {
+class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserver {
   Map<String, dynamic> get settings => Map<String, dynamic>.from(widget.data['settings'] as Map);
   List<Map<String, dynamic>> get tasks => (widget.data['tasks'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
   List<Map<String, dynamic>> get events => (widget.data['events'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -165,8 +169,10 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadWeather();
     _loadRates();
+    _initSteps();
   }
 
   Future<void> _loadWeather() async {
@@ -444,6 +450,138 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
   int _stepsToday() => (steps[_dayKey()] as num?)?.toInt() ?? 0;
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _syncStepHistory();
+  }
+
+  Future<void> _initSteps() async {
+    try {
+      final health = Health();
+      await health.configure();
+      _healthReady = await health.requestAuthorization([HealthDataType.STEPS]);
+    } catch (_) {
+      _healthReady = false;
+    }
+    await _syncStepHistory();
+    try {
+      _stepSubscription = Pedometer.stepCountStream.listen(
+        (event) => _onSensorSteps(event.steps),
+        onError: (Object error) {
+          if (mounted) setState(() => _stepStatus = 'Датчик шагов недоступен. Проверяем данные здоровья.');
+        },
+        cancelOnError: false,
+      );
+    } catch (_) {
+      if (mounted) setState(() => _stepStatus = 'Нет доступа к датчику. Разрешите движение в настройках устройства.');
+    }
+  }
+
+  Future<void> _syncStepHistory() async {
+    if (_stepBusy) return;
+    _stepBusy = true;
+    try {
+      final health = Health();
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final fetched = <String, int>{};
+      for (var i = 0; i < 7; i++) {
+        final day = today.subtract(Duration(days: i));
+        final total = await health.getTotalStepsInInterval(day, day.add(const Duration(days: 1)));
+        if (total != null) fetched[_dayKey(day)] = total;
+      }
+      if (fetched.isNotEmpty) {
+        final existing = Map<String, dynamic>.from(widget.data['steps'] as Map? ?? {});
+        fetched.forEach((key, value) { existing[key] = value; });
+        widget.data['steps'] = existing;
+        _healthReady = true;
+        _stepStatus = 'Синхронизировано с данными здоровья';
+        await widget.save();
+        await _publishWidgetData();
+      } else {
+        _stepStatus = _healthReady ? 'В истории пока нет шагов' : 'Разрешите доступ к шагам для истории';
+      }
+    } catch (_) {
+      _stepStatus = 'Показаны сохранённые данные · проверьте разрешения';
+    } finally {
+      _stepBusy = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _onSensorSteps(int sensorSteps) async {
+    final today = _dayKey();
+    if (_baselineDay != today) {
+      _baselineDay = today;
+      _sensorBaseline = sensorSteps;
+    }
+    final sensorToday = (sensorSteps - _sensorBaseline).clamp(0, 1000000);
+    final current = _stepsToday();
+    if (!_healthReady && sensorToday > current) {
+      final all = Map<String, dynamic>.from(widget.data['steps'] as Map? ?? {});
+      all[today] = sensorToday;
+      widget.data['steps'] = all;
+      await widget.save();
+      await _publishWidgetData();
+    }
+    if (mounted) setState(() => _stepStatus = _healthReady ? 'История синхронизируется с системой здоровья' : 'Подсчёт по датчику активен');
+  }
+
+  Future<void> _publishWidgetData() async {
+    try {
+      await HomeWidget.saveWidgetData<String>('dayline_steps_date', _dayKey());
+      await HomeWidget.saveWidgetData<int>('dayline_steps_today', _stepsToday());
+      await HomeWidget.saveWidgetData<int>('dayline_steps_goal', (settings['goal'] as num?)?.toInt() ?? 10000);
+      await HomeWidget.saveWidgetData<String>('dayline_steps_updated', DateTime.now().toIso8601String());
+      await HomeWidget.updateWidget(name: 'DaylineStepsWidget', iOSName: 'DaylineStepsWidget');
+    } catch (_) {}
+  }
+
+  List<MapEntry<String, int>> _lastSevenDays() {
+    final all = Map<String, dynamic>.from(widget.data['steps'] as Map? ?? {});
+    return List.generate(7, (i) {
+      final day = DateTime.now().subtract(Duration(days: 6 - i));
+      return MapEntry(_dayKey(day), (all[_dayKey(day)] as num?)?.toInt() ?? 0);
+    });
+  }
+
+  Future<void> _showStepDetails() async {
+    await _syncStepHistory();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context, isScrollControlled: true, showDragHandle: true,
+      builder: (ctx) {
+        final history = _lastSevenDays();
+        final configuredGoal = (settings['goal'] as num?)?.toInt() ?? 10000;
+        final maxSteps = history.fold<int>(configuredGoal, (max, e) => e.value > max ? e.value : max).clamp(1, 1000000);
+        return SafeArea(child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('История шагов', style: Theme.of(ctx).textTheme.headlineSmall),
+            const SizedBox(height: 4), Text(_stepStatus, style: Theme.of(ctx).textTheme.bodySmall),
+            const SizedBox(height: 20),
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: history.map((e) {
+              final day = DateTime.parse(e.key + 'T12:00:00');
+              final height = (e.value / maxSteps * 100).clamp(4.0, 100.0);
+              return Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Column(children: [
+                Text(e.value >= 10000 ? (e.value / 1000).toStringAsFixed(0) + 'k' : e.value.toString(), style: Theme.of(ctx).textTheme.labelSmall),
+                const SizedBox(height: 6), Container(height: height, decoration: BoxDecoration(color: Theme.of(ctx).colorScheme.primary, borderRadius: BorderRadius.circular(7))),
+                const SizedBox(height: 6), Text(DateFormat('EE', 'ru').format(day), style: Theme.of(ctx).textTheme.labelSmall),
+              ])));
+            }).toList()),
+            const SizedBox(height: 16),
+            ...history.reversed.map((e) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(_dateLabel(DateTime.parse(e.key + 'T12:00:00'))), trailing: Text(NumberFormat.decimalPattern('ru').format(e.value) + ' шагов'))),
+            const Divider(),
+            Text('Расстояние: ' + (_stepsToday() * ((settings['stride'] as num?)?.toDouble() ?? .75) / 1000).toStringAsFixed(2) + ' км', style: Theme.of(ctx).textTheme.titleMedium),
+            Text('Оценка калорий: ' + (_stepsToday() * .04).round().toString() + ' ккал', style: Theme.of(ctx).textTheme.bodyMedium),
+            const SizedBox(height: 8), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: () async { await _syncStepHistory(); if (ctx.mounted) Navigator.pop(ctx); }, icon: const Icon(Icons.sync), label: const Text('Обновить историю'))),
+          ])),
+        ));
+      },
+    );
+  }
+
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final now = DateTime.now();
@@ -470,11 +608,12 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
           const SizedBox(height: 12),
           _sectionCard(context, title: 'Курсы валют', icon: Icons.currency_exchange, trailing: IconButton(onPressed: _loadRates, icon: const Icon(Icons.refresh)), child: _ratesBusy && _ratesText == null ? const LinearProgressIndicator() : Text(_ratesText ?? _ratesError ?? 'Загружаем курсы…', style: theme.textTheme.bodyMedium?.copyWith(height: 1.6))),
           const SizedBox(height: 12),
-          _sectionCard(context, title: 'Шаги', icon: Icons.directions_walk, trailing: const Icon(Icons.info_outline), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _sectionCard(context, title: 'Шаги', icon: Icons.directions_walk, trailing: IconButton(onPressed: _showStepDetails, icon: const Icon(Icons.open_in_new)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(NumberFormat.decimalPattern('ru').format(_stepsToday()), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
             Text('из ${settings['goal'] ?? 10000} шагов · ${(_stepsToday() * ((settings['stride'] as num?)?.toDouble() ?? .75)).round()} м', style: theme.textTheme.bodyMedium),
             const SizedBox(height: 8), ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (_stepsToday() / ((settings['goal'] as num?)?.toDouble() ?? 10000)).clamp(0, 1), minHeight: 8)),
-            const SizedBox(height: 8), Text('Нативный фоновый подсчёт и виджеты Lock Screen/Home Screen будут подключены в платформенном слое iOS/Android.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(.65))),
+            const SizedBox(height: 8), Text(_stepStatus, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(.65))),
+            Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _showStepDetails, icon: const Icon(Icons.bar_chart), label: const Text('История за 7 дней'))),
           ])),
           const SizedBox(height: 12),
           _sectionCard(context, title: 'Настроение', icon: Icons.mood, trailing: Text(DateFormat('d MMM', 'ru').format(now)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
