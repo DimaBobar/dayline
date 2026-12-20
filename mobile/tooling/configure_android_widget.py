@@ -226,18 +226,18 @@ patched_plugins = []
 for plugin_gradle_path in plugin_gradle_files:
     plugin_source = plugin_gradle_path.read_text(encoding="utf-8")
     plugin_updated = re.sub(
-        r"(?m)^([ \\t]*compileSdk[ \\t]*=[ \\t]*)[^\\r\\n]+",
-        r"\\g<1>36",
+        r"(?m)^([ \t]*compileSdk[ \t]*=[ \t]*)[^\r\n]+",
+        r"\g<1>36",
         plugin_source,
     )
     plugin_updated = re.sub(
-        r"(?m)^([ \\t]*compileSdkVersion[ \\t]+)[^\\r\\n]+",
-        r"\\g<1>36",
+        r"(?m)^([ \t]*compileSdkVersion[ \t]+)[^\r\n]+",
+        r"\g<1>36",
         plugin_updated,
     )
     plugin_updated = re.sub(
-        r"(?m)^([ \\t]*compileSdkVersion[ \\t]*\\()[^\\r\\n)]+\\)",
-        r"\\g<1>36)",
+        r"(?m)^([ \t]*compileSdkVersion[ \t]*\()[^\r\n)]+\)",
+        r"\g<1>36)",
         plugin_updated,
     )
     if plugin_updated != plugin_source:
