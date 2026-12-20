@@ -620,6 +620,8 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     return count;
   }
 
+  String _dateKindLabel(Object? kind) => const {'birthday': 'День рождения', 'trip': 'Поездка', 'deadline': 'Дедлайн', 'other': 'Другое'}[kind] ?? 'Другое';
+
   int _stepsToday() => (steps[_dayKey()] as num?)?.toInt() ?? 0;
 
   @override
@@ -832,7 +834,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
               final date = DateTime.tryParse('${d['date']}T12:00:00') ?? now;
               final diff = DateTime(date.year, date.month, date.day).difference(DateTime(now.year, now.month, now.day)).inDays;
               final label = diff > 0 ? 'Через $diff дн.' : diff == 0 ? 'Сегодня' : 'Прошло ${diff.abs()} дн.';
-              return ListTile(contentPadding: EdgeInsets.zero, title: Text(d['name'].toString()), subtitle: Text('${_dateLabel(date)} · ${{'birthday':'День рождения','trip':'Поездка','deadline':'Дедлайн','other':'Другое'}[d['kind']] ?? 'Другое'}'), trailing: Row(mainAxisSize: MainAxisSize.min, children: [Text(label, style: theme.textTheme.labelSmall), IconButton(onPressed: () => _deleteFrom('dates', d['id'].toString()), icon: const Icon(Icons.close))]));
+              return ListTile(contentPadding: EdgeInsets.zero, title: Text(d['name'].toString()), subtitle: Text('${_dateLabel(date)} · ${_dateKindLabel(d['kind'])}'), trailing: Row(mainAxisSize: MainAxisSize.min, children: [Text(label, style: theme.textTheme.labelSmall), IconButton(onPressed: () => _deleteFrom('dates', d['id'].toString()), icon: const Icon(Icons.close))]));
             }),
           ])),
           const SizedBox(height: 24),
