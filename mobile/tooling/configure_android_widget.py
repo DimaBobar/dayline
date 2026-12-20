@@ -233,11 +233,20 @@ if package_config.exists():
     for package in package_data.get("packages", []):
         root_uri = package.get("rootUri", "")
         if root_uri.startswith("file://"):
-            package_root = Path(root_uri[7:])
+            from urllib.parse import unquote, urlparse
+            package_root = Path(unquote(urlparse(root_uri).path))
         else:
             package_root = (package_config.parent / root_uri).resolve()
         if package_root.exists():
             package_roots.append(package_root)
+
+# Also scan the standard pub cache. This makes the SDK alignment robust when
+# Flutter's package_config uses a non-standard URI or the generated project
+# has not yet written package_config at the first invocation.
+pub_cache = Path.home() / ".pub-cache/hosted/pub.dev"
+if pub_cache.is_dir():
+    package_roots.extend(path for path in pub_cache.iterdir() if path.is_dir())
+package_roots = list(dict.fromkeys(package_roots))
 plugin_gradle_files = []
 for package_root in package_roots:
     android_dir = package_root / "android"
