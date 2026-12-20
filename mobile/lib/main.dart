@@ -586,7 +586,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
         widget.data['dates'] = readWeb('dayline.dates.v1') is List ? readWeb('dayline.dates.v1') : <dynamic>[];
         widget.data['habits'] = readWeb('dayline.habits.v1') is List ? readWeb('dayline.habits.v1') : _defaultHabits.map((h) => {...h, 'history': <String, dynamic>{}}).toList();
         final webMoods = Map<String, dynamic>.from(readWeb('dayline.mood.v1') as Map? ?? {});
-        const labels = {'awful':'Очень плохо','very-bad':'Очень плохо','very_bad':'Очень плохо','bad':'Плохо','neutral':'Нормально','good':'Хорошо','great':'Отлично','excellent':'Отлично'};
+        const labels = {'awful':'Ужасно','very-bad':'Ужасно','very_bad':'Ужасно','bad':'Плохо','low':'Не очень','neutral':'Нормально','okay':'Нормально','good':'Хорошо','great':'Отлично','amazing':'Великолепно','excellent':'Великолепно'};
         widget.data['moods'] = webMoods.map((date, value) {
           if (value is! Map) return MapEntry(date, value);
           final record = Map<String, dynamic>.from(value);
@@ -811,7 +811,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     final greeting = hour < 5 ? 'Доброй ночи.' : hour < 12 ? 'Доброе утро.' : hour < 18 ? 'Добрый день.' : 'Добрый вечер.';
     final completed = tasks.where((t) => t['done'] == true).length;
     final completedHabits = habits.where((h) => (h['history'] as Map?)?[_dayKey()] == true).length;
-    final moodsList = <(String, String, String)>[('awful','😞','Очень плохо'),('bad','🙁','Плохо'),('neutral','😐','Нормально'),('good','🙂','Хорошо'),('great','😄','Отлично')];
+    final moodsList = <(String, String, String)>[('awful','😞','Ужасно'),('bad','😕','Плохо'),('low','🙁','Не очень'),('okay','😐','Нормально'),('good','🙂','Хорошо'),('great','😄','Отлично'),('amazing','🤩','Великолепно')];
     final moodRecords = moods.entries.where((e) => e.value is Map && (e.value as Map)['mood'] != null).toList()..sort((a,b) => b.key.compareTo(a.key));
     return Scaffold(
       appBar: AppBar(
