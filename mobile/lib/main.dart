@@ -249,6 +249,50 @@ ${forecast.join('
     _ => 'Погодные условия',
   };
 
+
+  Future<void> _showWeatherDetails() async {
+    final data = widget.data['weatherData'] as Map? ?? {};
+    final current = Map<String, dynamic>.from(data['current'] as Map? ?? {});
+    final hourly = Map<String, dynamic>.from(data['hourly'] as Map? ?? {});
+    final daily = Map<String, dynamic>.from(data['daily'] as Map? ?? {});
+    final times = hourly['time'] as List? ?? [];
+    var start = 0;
+    final nowText = current['time']?.toString() ?? '';
+    for (var i = 0; i < times.length; i++) {
+      if (times[i].toString().compareTo(nowText) >= 0) { start = i; break; }
+    }
+    await showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (ctx) {
+      final dailyTimes = daily['time'] as List? ?? [];
+      final max = daily['temperature_2m_max'] as List? ?? [];
+      final min = daily['temperature_2m_min'] as List? ?? [];
+      final rain = daily['precipitation_probability_max'] as List? ?? [];
+      final unit = settings['units'] == 'fahrenheit' ? '°F' : '°C';
+      return SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Подробная погода', style: Theme.of(ctx).textTheme.headlineSmall),
+        Text((data['place'] as Map?)?['name']?.toString() ?? settings['city']?.toString() ?? 'Погода'),
+        const SizedBox(height: 12),
+        if (current.isNotEmpty) Text('${current['temperature_2m'] ?? '—'}$unit · ${_weatherCode((current['weather_code'] as num?)?.toInt() ?? 0)}', style: Theme.of(ctx).textTheme.titleLarge),
+        if (current.isNotEmpty) Text('Ощущается как ${current['apparent_temperature'] ?? '—'}$unit · влажность ${current['relative_humidity_2m'] ?? '—'}% · ветер ${current['wind_speed_10m'] ?? '—'} км/ч'),
+        const SizedBox(height: 20), Text('Ближайшие 24 часа', style: Theme.of(ctx).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        ...List.generate((times.length - start).clamp(0, 24), (n) {
+          final i = start + n;
+          final time = times[i].toString();
+          final temps = hourly['temperature_2m'] as List? ?? [];
+          final feels = hourly['apparent_temperature'] as List? ?? [];
+          final codes = hourly['weather_code'] as List? ?? [];
+          final precipitation = hourly['precipitation_probability'] as List? ?? [];
+          final wind = hourly['wind_speed_10m'] as List? ?? [];
+          final dt = DateTime.tryParse(time);
+          return ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: SizedBox(width: 48, child: Text(dt == null ? time : DateFormat('HH:mm').format(dt))), title: Text('${i < temps.length ? temps[i] : '—'}$unit · ${_weatherCode(i < codes.length ? (codes[i] as num).toInt() : 0)}'), subtitle: Text('Ощущается ${i < feels.length ? feels[i] : '—'}$unit · осадки ${i < precipitation.length ? precipitation[i] : '—'}% · ветер ${i < wind.length ? wind[i] : '—'} км/ч'));
+        }),
+        const SizedBox(height: 12), Text('Прогноз на 7 дней', style: Theme.of(ctx).textTheme.titleMedium),
+        ...List.generate(dailyTimes.length, (i) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(DateFormat('EEEE, d MMMM', 'ru').format(DateTime.parse('${dailyTimes[i]}T12:00:00'))), subtitle: Text(_weatherCode(((daily['weather_code'] as List?)?[i] as num?)?.toInt() ?? 0) + ' · осадки ' + (((rain.length > i) ? rain[i] : '—').toString()) + '%'), trailing: Text('${min.length > i ? min[i] : '—'}° / ${max.length > i ? max[i] : '—'}°'))),
+        Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: () async { await _loadWeather(); if (ctx.mounted) Navigator.pop(ctx); }, icon: const Icon(Icons.refresh), label: const Text('Обновить'))),
+      ]))));
+    });
+  }
+
   Future<void> _loadRates() async {
     if (_ratesBusy) return;
     setState(() { _ratesBusy = true; _ratesError = null; });
@@ -654,7 +698,7 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
           Text(greeting, style: theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1)),
           Text('Вот что важно сегодня.', style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface.withOpacity(.68))),
           const SizedBox(height: 20),
-          _sectionCard(context, title: 'Погода', icon: Icons.cloud_outlined, trailing: IconButton(onPressed: _loadWeather, icon: const Icon(Icons.refresh)), child: _weatherBusy && _weatherText == null ? const LinearProgressIndicator() : Text(_weatherText ?? _weatherError ?? 'Загружаем прогноз…', style: theme.textTheme.bodyMedium?.copyWith(height: 1.6))),
+          _sectionCard(context, title: 'Погода', icon: Icons.cloud_outlined, trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(onPressed: _loadWeather, icon: const Icon(Icons.refresh)), IconButton(onPressed: _showWeatherDetails, icon: const Icon(Icons.open_in_new))]), child: _weatherBusy && _weatherText == null ? const LinearProgressIndicator() : Text(_weatherText ?? _weatherError ?? 'Загружаем прогноз…', style: theme.textTheme.bodyMedium?.copyWith(height: 1.6))),
           const SizedBox(height: 12),
           _sectionCard(context, title: 'Курсы валют', icon: Icons.currency_exchange, trailing: IconButton(onPressed: _loadRates, icon: const Icon(Icons.refresh)), child: _ratesBusy && _ratesText == null ? const LinearProgressIndicator() : Text(_ratesText ?? _ratesError ?? 'Загружаем курсы…', style: theme.textTheme.bodyMedium?.copyWith(height: 1.6))),
           const SizedBox(height: 12),
@@ -686,7 +730,7 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
             return CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero, value: checked, title: Text('${h['emoji'] ?? '•'}  ${h['name']}'), subtitle: Text('Серия: ${_habitStreak(h)} дн.'), onChanged: (v) => _toggleHabit(h['id'].toString(), v ?? false));
           }).toList())),
           const SizedBox(height: 12),
-          _sectionCard(context, title: 'Мысль дня', icon: Icons.format_quote, trailing: IconButton(onPressed: () => setState(() { _quoteIndex = (_quoteIndex + 1 + DateTime.now().millisecond) % _quotes.length; }), icon: const Icon(Icons.refresh)), child: Builder(builder: (context) {
+          _sectionCard(context, title: 'Мысль дня', icon: Icons.format_quote, trailing: IconButton(onPressed: () => setState(() { _quoteIndex = (_quoteIndex + 1) % _quotes.length; }), icon: const Icon(Icons.refresh)), child: Builder(builder: (context) {
             final q = _quotes[_quoteIndex % _quotes.length];
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('“${q.$1}”', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)), const SizedBox(height: 8), Text('— ${q.$2}', style: theme.textTheme.bodySmall)]);
           })),
