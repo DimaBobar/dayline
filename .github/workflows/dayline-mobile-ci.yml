@@ -1,5 +1,9 @@
 name: Dayline mobile CI
 
+concurrency:
+  group: dayline-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   pull_request:
     paths:
