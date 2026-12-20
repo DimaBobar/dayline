@@ -1,0 +1,509 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:share_plus/share_plus.dart';
+
+void main() => runApp(const DaylineApp());
+
+const _green = Color(0xFFB9F36A);
+const _quotes = <(String, String)>[
+  ('Великие дела складываются из маленьких шагов.', 'Винсент ван Гог'),
+  ('Начни там, где ты находишься. Используй то, что у тебя есть. Делай то, что можешь.', 'Артур Эш'),
+  ('Не обязательно видеть всю лестницу. Достаточно сделать первый шаг.', 'Мартин Лютер Кинг'),
+  ('Дисциплина — это выбор между тем, чего хочешь сейчас, и тем, чего хочешь больше всего.', 'Приписывается Аврааму Линкольну'),
+  ('Лучшее время посадить дерево было двадцать лет назад. Следующее лучшее время — сегодня.', 'Пословица'),
+  ('Простота — это высшая степень утончённости.', 'Приписывается Леонардо да Винчи'),
+  ('Сосредоточься на прогрессе, а не на совершенстве.', 'Напоминание себе'),
+];
+
+const _defaultHabits = <Map<String, dynamic>>[
+  {'id': 'water', 'name': 'Выпить достаточно воды', 'emoji': '💧'},
+  {'id': 'move', 'name': 'Движение / зарядка', 'emoji': '🏃'},
+  {'id': 'read', 'name': 'Читать 10 минут', 'emoji': '📚'},
+  {'id': 'focus', 'name': 'Фокус без отвлечений', 'emoji': '🎯'},
+  {'id': 'outside', 'name': 'Побыть на свежем воздухе', 'emoji': '🌿'},
+  {'id': 'sleep', 'name': 'Лечь вовремя', 'emoji': '🌙'},
+];
+
+String _dayKey([DateTime? value]) => DateFormat('yyyy-MM-dd').format(value ?? DateTime.now());
+String _uid() => '${DateTime.now().microsecondsSinceEpoch}';
+String _dateLabel(DateTime date) => DateFormat('d MMMM yyyy', 'ru').format(date);
+
+class DaylineApp extends StatefulWidget {
+  const DaylineApp({super.key});
+  @override
+  State<DaylineApp> createState() => _DaylineAppState();
+}
+
+class _DaylineAppState extends State<DaylineApp> {
+  bool _ready = false;
+  Map<String, dynamic> _data = {};
+  static const _storageKey = 'dayline.mobile.v1';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      _data = jsonDecode(prefs.getString(_storageKey) ?? '{}') as Map<String, dynamic>;
+    } catch (_) {
+      _data = {};
+    }
+    _data.putIfAbsent('tasks', () => <dynamic>[]);
+    _data.putIfAbsent('events', () => <dynamic>[]);
+    _data.putIfAbsent('dates', () => <dynamic>[]);
+    _data.putIfAbsent('moods', () => <String, dynamic>{});
+    _data.putIfAbsent('habits', () => _defaultHabits.map((h) => {...h, 'history': <String, dynamic>{}}).toList());
+    _data.putIfAbsent('settings', () => <String, dynamic>{
+      'theme': 'night', 'glass': 72, 'city': 'Moscow', 'units': 'celsius',
+      'base': 'EUR', 'targets': ['USD', 'GBP', 'CNY'], 'weight': 75.0,
+      'height': 175.0, 'age': 25, 'sex': 'other', 'stride': 0.75, 'goal': 10000,
+      'moodNotes': true,
+    });
+    _data.putIfAbsent('steps', () => <String, dynamic>{});
+    _data.putIfAbsent('weatherCache', () => <String, dynamic>{});
+    _data.putIfAbsent('rateCache', () => <String, dynamic>{});
+    if (mounted) setState(() => _ready = true);
+  }
+
+  Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_storageKey, jsonEncode(_data));
+    if (mounted) setState(() {});
+  }
+
+  ThemeData _theme() {
+    final theme = (_data['settings']?['theme'] ?? 'night').toString();
+    final colors = <String, Color>{
+      'light': const Color(0xFFF0F4EF),
+      'night': const Color(0xFF101513),
+      'ocean': const Color(0xFF071923),
+      'aurora': const Color(0xFF111526),
+      'sunset': const Color(0xFF211512),
+      'mint': const Color(0xFF0C201A),
+    };
+    final accent = <String, Color>{
+      'light': const Color(0xFF367A35),
+      'night': _green,
+      'ocean': const Color(0xFF65D7F2),
+      'aurora': const Color(0xFFB9A1FF),
+      'sunset': const Color(0xFFFFAC75),
+      'mint': const Color(0xFF80E4B0),
+    }[theme] ?? _green;
+    final bg = colors[theme] ?? colors['night']!;
+    final light = theme == 'light';
+    return ThemeData(
+      useMaterial3: true,
+      brightness: light ? Brightness.light : Brightness.dark,
+      scaffoldBackgroundColor: bg,
+      colorScheme: ColorScheme.fromSeed(seedColor: accent, brightness: light ? Brightness.light : Brightness.dark),
+      appBarTheme: AppBarTheme(backgroundColor: bg, foregroundColor: light ? const Color(0xFF172019) : const Color(0xFFF0F4F0), elevation: 0),
+      cardColor: light ? Colors.white.withValues(alpha: .82) : const Color(0xFF1A221E).withValues(alpha: .88),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true, fillColor: light ? const Color(0xFFE7ECE7) : Colors.white.withValues(alpha: .055),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) return MaterialApp(theme: _theme(), home: const Scaffold(body: Center(child: CircularProgressIndicator())));
+    return MaterialApp(
+      title: 'Dayline',
+      debugShowCheckedModeBanner: false,
+      theme: _theme(),
+      locale: const Locale('ru'),
+      home: DashboardPage(data: _data, save: _save, setData: (key, value) { _data[key] = value; _save(); }),
+    );
+  }
+}
+
+class DashboardPage extends StatefulWidget {
+  const DashboardPage({super.key, required this.data, required this.save, required this.setData});
+  final Map<String, dynamic> data;
+  final Future<void> Function() save;
+  final void Function(String, dynamic) setData;
+
+  @override
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends State<DashboardPage> {
+  Map<String, dynamic> get settings => Map<String, dynamic>.from(widget.data['settings'] as Map);
+  List<Map<String, dynamic>> get tasks => (widget.data['tasks'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  List<Map<String, dynamic>> get events => (widget.data['events'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  List<Map<String, dynamic>> get dates => (widget.data['dates'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  List<Map<String, dynamic>> get habits => (widget.data['habits'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  Map<String, dynamic> get moods => Map<String, dynamic>.from(widget.data['moods'] as Map);
+  Map<String, dynamic> get todayMood => Map<String, dynamic>.from(moods[_dayKey()] as Map? ?? {});
+  Map<String, dynamic> get steps => Map<String, dynamic>.from(widget.data['steps'] as Map);
+  String? _weatherText;
+  String? _weatherError;
+  String? _ratesText;
+  String? _ratesError;
+  bool _weatherBusy = false;
+  bool _ratesBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadWeather();
+    _loadRates();
+  }
+
+  Future<void> _loadWeather() async {
+    if (_weatherBusy) return;
+    setState(() { _weatherBusy = true; _weatherError = null; });
+    try {
+      final city = (settings['city'] ?? 'Moscow').toString();
+      final geoUri = Uri.https('geocoding-api.open-meteo.com', '/v1/search', {'name': city, 'count': '1', 'language': 'ru', 'format': 'json'});
+      final geoResponse = await http.get(geoUri).timeout(const Duration(seconds: 12));
+      if (geoResponse.statusCode != 200) throw Exception('Не удалось найти город');
+      final geo = jsonDecode(geoResponse.body) as Map<String, dynamic>;
+      final results = geo['results'] as List? ?? [];
+      if (results.isEmpty) throw Exception('Город не найден');
+      final place = Map<String, dynamic>.from(results.first as Map);
+      final weatherUri = Uri.https('api.open-meteo.com', '/v1/forecast', {
+        'latitude': '${place['latitude']}', 'longitude': '${place['longitude']}',
+        'current': 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code',
+        'daily': 'temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code',
+        'forecast_days': '7', 'timezone': 'auto',
+      });
+      final response = await http.get(weatherUri).timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) throw Exception('Сервис погоды недоступен');
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final current = Map<String, dynamic>.from(json['current'] as Map);
+      final unit = settings['units'] == 'fahrenheit' ? '°F' : '°C';
+      final temp = (current['temperature_2m'] as num).toDouble();
+      final apparent = (current['apparent_temperature'] as num).toDouble();
+      final humidity = current['relative_humidity_2m'];
+      final wind = current['wind_speed_10m'];
+      final code = current['weather_code'] as int? ?? 0;
+      final description = _weatherCode(code);
+      _weatherText = '${place['name']}, ${place['country'] ?? ''}\n$temp$unit · $description\nОщущается как $apparent$unit · влажность $humidity% · ветер $wind км/ч';
+      final daily = Map<String, dynamic>.from(json['daily'] as Map);
+      final times = daily['time'] as List? ?? [];
+      final max = daily['temperature_2m_max'] as List? ?? [];
+      final min = daily['temperature_2m_min'] as List? ?? [];
+      final forecast = <String>[];
+      for (var i = 0; i < times.length && i < 7; i++) {
+        forecast.add('${DateFormat('EEE d.MM', 'ru').format(DateTime.parse(times[i] as String))}: ${min[i]}° / ${max[i]}°');
+      }
+      _weatherText = '$_weatherText\n\nПрогноз на 7 дней\n${forecast.join('\n')}';
+      widget.data['weatherCache'] = {'at': DateTime.now().toIso8601String(), 'text': _weatherText};
+      await widget.save();
+    } catch (e) {
+      final cache = widget.data['weatherCache'] as Map? ?? {};
+      _weatherText = cache['text']?.toString();
+      _weatherError = _weatherText == null ? 'Погода пока недоступна: ${e.toString().replaceFirst('Exception: ', '')}' : 'Нет связи · показан сохранённый прогноз';
+    } finally {
+      if (mounted) setState(() => _weatherBusy = false);
+    }
+  }
+
+  String _weatherCode(int code) => switch (code) {
+    0 => 'Ясно', 1 || 2 => 'Переменная облачность', 3 => 'Облачно',
+    45 || 48 => 'Туман', 51 || 53 || 55 => 'Морось', 61 || 63 || 65 => 'Дождь',
+    71 || 73 || 75 => 'Снег', 80 || 81 || 82 => 'Ливень', 95 || 96 || 99 => 'Гроза',
+    _ => 'Погодные условия',
+  };
+
+  Future<void> _loadRates() async {
+    if (_ratesBusy) return;
+    setState(() { _ratesBusy = true; _ratesError = null; });
+    try {
+      final base = (settings['base'] ?? 'EUR').toString();
+      final targets = (settings['targets'] as List? ?? ['USD', 'GBP', 'CNY']).map((e) => e.toString()).where((e) => e != base).toList();
+      final uri = Uri.https('api.frankfurter.app', '/latest', {'from': base, 'to': targets.join(',')});
+      final response = await http.get(uri).timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) throw Exception('Курсы недоступны');
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final rates = Map<String, dynamic>.from(json['rates'] as Map? ?? {});
+      _ratesText = 'К 1 $base · дата курса ${json['date']}\n${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
+      widget.data['rateCache'] = {'at': DateTime.now().toIso8601String(), 'text': _ratesText};
+      await widget.save();
+    } catch (e) {
+      final cache = widget.data['rateCache'] as Map? ?? {};
+      _ratesText = cache['text']?.toString();
+      _ratesError = _ratesText == null ? 'Курсы пока недоступны' : 'Нет связи · показаны сохранённые курсы';
+    } finally {
+      if (mounted) setState(() => _ratesBusy = false);
+    }
+  }
+
+  Future<void> _editText({required String title, required String hint, required Future<void> Function(String) onSave, String initial = ''}) async {
+    final controller = TextEditingController(text: initial);
+    await showDialog<void>(context: context, builder: (context) => AlertDialog(
+      title: Text(title), content: TextField(controller: controller, autofocus: true, decoration: InputDecoration(hintText: hint), textCapitalization: TextCapitalization.sentences, onSubmitted: (_) => Navigator.pop(context)),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')), FilledButton(onPressed: () async { final value = controller.text.trim(); if (value.isNotEmpty) await onSave(value); if (context.mounted) Navigator.pop(context); }, child: const Text('Сохранить'))],
+    ));
+  }
+
+  Future<void> _addTask() async {
+    await _editText(title: 'Новая задача', hint: 'Что нужно сделать?', onSave: (value) async {
+      final list = tasks..add({'id': _uid(), 'text': value, 'done': false, 'createdAt': DateTime.now().toIso8601String()});
+      widget.data['tasks'] = list.map((e) => e).toList(); await widget.save();
+    });
+  }
+
+  Future<void> _addSimpleRecord({required String title, required String hint, required String listKey, required String textKey, String? dateKey, String? initialDate}) async {
+    await _editText(title: title, hint: hint, onSave: (value) async {
+      final list = (widget.data[listKey] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      list.add({'id': _uid(), textKey: value, if (dateKey != null) dateKey: initialDate ?? _dayKey()});
+      widget.data[listKey] = list; await widget.save();
+    });
+  }
+
+  Future<void> _addImportantDate() async {
+    final name = TextEditingController();
+    DateTime selected = DateTime.now();
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, setDialog) => AlertDialog(
+      title: const Text('Важная дата'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, decoration: const InputDecoration(labelText: 'Название')),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(onPressed: () async { final d = await showDatePicker(context: ctx, initialDate: selected, firstDate: DateTime(1900), lastDate: DateTime(2200)); if (d != null) setDialog(() => selected = d); }, icon: const Icon(Icons.calendar_month), label: Text(_dateLabel(selected))),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')), FilledButton(onPressed: () async {
+        if (name.text.trim().isNotEmpty) {
+          final list = dates..add({'id': _uid(), 'name': name.text.trim(), 'date': _dayKey(selected)});
+          widget.data['dates'] = list; await widget.save();
+        }
+        if (ctx.mounted) Navigator.pop(ctx);
+      }, child: const Text('Сохранить'))],
+    )));
+  }
+
+  Future<void> _chooseMood(String id, String label) async {
+    String note = (todayMood['note'] ?? '').toString();
+    final controller = TextEditingController(text: note);
+    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: Text('Настроение: $label'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('Хотите записать, что повлияло на самочувствие?'),
+        if (settings['moodNotes'] != false) ...[const SizedBox(height: 12), TextField(controller: controller, maxLines: 3, decoration: const InputDecoration(hintText: 'Заметка (необязательно)'))],
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
+        FilledButton(onPressed: () async {
+          final all = moods;
+          all[_dayKey()] = {'mood': id, 'label': label, 'note': controller.text.trim(), 'updatedAt': DateTime.now().toIso8601String()};
+          widget.data['moods'] = all; await widget.save(); if (ctx.mounted) Navigator.pop(ctx);
+        }, child: const Text('Сохранить')),
+      ],
+    ));
+  }
+
+  Future<void> _settings() async {
+    final city = TextEditingController(text: settings['city']?.toString() ?? 'Moscow');
+    final weight = TextEditingController(text: '${settings['weight'] ?? 75}');
+    final height = TextEditingController(text: '${settings['height'] ?? 175}');
+    final age = TextEditingController(text: '${settings['age'] ?? 25}');
+    final stride = TextEditingController(text: '${settings['stride'] ?? 0.75}');
+    final goal = TextEditingController(text: '${settings['goal'] ?? 10000}');
+    String theme = (settings['theme'] ?? 'night').toString();
+    String base = (settings['base'] ?? 'EUR').toString();
+    String units = (settings['units'] ?? 'celsius').toString();
+    bool glass = (settings['glass'] ?? 72) > 0;
+    bool moodNotes = settings['moodNotes'] != false;
+    await showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (ctx) => StatefulBuilder(builder: (ctx, setDialog) => SafeArea(
+      child: Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.of(ctx).viewInsets.bottom + 24), child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Настройки', style: Theme.of(ctx).textTheme.headlineSmall), const SizedBox(height: 18),
+        const Text('Внешний вид', style: TextStyle(fontWeight: FontWeight.w700)),
+        DropdownButtonFormField<String>(value: theme, decoration: const InputDecoration(labelText: 'Тема'), items: const [
+          DropdownMenuItem(value: 'light', child: Text('Светлая')), DropdownMenuItem(value: 'night', child: Text('Ночная')),
+          DropdownMenuItem(value: 'ocean', child: Text('Океан')), DropdownMenuItem(value: 'aurora', child: Text('Аврора')),
+          DropdownMenuItem(value: 'sunset', child: Text('Закат')), DropdownMenuItem(value: 'mint', child: Text('Мята')),
+        ], onChanged: (v) => setDialog(() => theme = v ?? theme)),
+        SwitchListTile(value: glass, onChanged: (v) => setDialog(() => glass = v), title: const Text('Стеклянные панели'), contentPadding: EdgeInsets.zero),
+        const SizedBox(height: 12), const Text('Погода', style: TextStyle(fontWeight: FontWeight.w700)),
+        TextField(controller: city, decoration: const InputDecoration(labelText: 'Город')),
+        DropdownButtonFormField<String>(value: units, decoration: const InputDecoration(labelText: 'Единицы температуры'), items: const [DropdownMenuItem(value: 'celsius', child: Text('Цельсий')), DropdownMenuItem(value: 'fahrenheit', child: Text('Фаренгейт'))], onChanged: (v) => setDialog(() => units = v ?? units)),
+        const SizedBox(height: 12), const Text('Валюты', style: TextStyle(fontWeight: FontWeight.w700)),
+        DropdownButtonFormField<String>(value: base, decoration: const InputDecoration(labelText: 'Базовая валюта'), items: const ['EUR','USD','GBP','CNY','RUB','CHF','JPY','CAD','AUD'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setDialog(() => base = v ?? base)),
+        const SizedBox(height: 12), const Text('Профиль шагомера', style: TextStyle(fontWeight: FontWeight.w700)),
+        Row(children: [Expanded(child: TextField(controller: weight, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Вес, кг'))), const SizedBox(width: 8), Expanded(child: TextField(controller: height, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Рост, см')))]),
+        Row(children: [Expanded(child: TextField(controller: age, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Возраст'))), const SizedBox(width: 8), Expanded(child: TextField(controller: stride, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Шаг, м')))]),
+        TextField(controller: goal, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Цель шагов')),
+        SwitchListTile(value: moodNotes, onChanged: (v) => setDialog(() => moodNotes = v), title: const Text('Заметки к настроению'), contentPadding: EdgeInsets.zero),
+        const SizedBox(height: 16),
+        SizedBox(width: double.infinity, child: FilledButton(onPressed: () async {
+          final s = settings;
+          s.addAll({'theme': theme, 'glass': glass ? 72 : 0, 'city': city.text.trim().isEmpty ? 'Moscow' : city.text.trim(), 'units': units, 'base': base,
+            'weight': double.tryParse(weight.text) ?? 75.0, 'height': double.tryParse(height.text) ?? 175.0,
+            'age': int.tryParse(age.text) ?? 25, 'stride': double.tryParse(stride.text.replaceAll(',', '.')) ?? 0.75,
+            'goal': int.tryParse(goal.text) ?? 10000, 'moodNotes': moodNotes});
+          widget.data['settings'] = s; await widget.save();
+          if (mounted) { Navigator.pop(ctx); setState(() {}); _loadWeather(); _loadRates(); }
+        }, child: const Text('Сохранить настройки'))),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(onPressed: _exportData, icon: const Icon(Icons.ios_share), label: const Text('Экспортировать JSON'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48))),
+        OutlinedButton.icon(onPressed: _importData, icon: const Icon(Icons.file_open), label: const Text('Импортировать JSON'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48))),
+        TextButton.icon(onPressed: _clearData, icon: const Icon(Icons.delete_outline), label: const Text('Сбросить все данные'), style: TextButton.styleFrom(foregroundColor: Colors.red)),
+      ])),
+    )));
+  }
+
+  Future<void> _exportData() async {
+    await Share.shareXFiles([XFile.fromData(utf8.encode(const JsonEncoder.withIndent('  ').convert(widget.data)), mimeType: 'application/json', name: 'dayline-backup.json')], text: 'Резервная копия Dayline');
+  }
+
+  Future<void> _importData() async {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Импорт файла подключается вместе с системным выбором файлов на следующем этапе.')));
+  }
+
+  Future<void> _clearData() async {
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text('Сбросить данные?'), content: const Text('Все задачи, привычки, события, заметки и настройки будут удалены.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Сбросить'))]));
+    if (ok == true) {
+      widget.data.clear();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('dayline.mobile.v1');
+      if (mounted) {
+        Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const DaylineApp()), (_) => false);
+      }
+    }
+  }
+
+  Future<void> _deleteFrom(String key, String id) async {
+    widget.data[key] = (widget.data[key] as List).where((e) => (e as Map)['id'] != id).toList();
+    await widget.save();
+  }
+
+  Future<void> _toggleTask(String id, bool value) async {
+    final list = tasks.map((e) => e['id'] == id ? {...e, 'done': value} : e).toList();
+    widget.data['tasks'] = list; await widget.save();
+  }
+
+  Future<void> _toggleHabit(String id, bool value) async {
+    final list = habits.map((h) {
+      if (h['id'] != id) return h;
+      final history = Map<String, dynamic>.from(h['history'] as Map? ?? {});
+      if (value) { history[_dayKey()] = true; } else { history.remove(_dayKey()); }
+      return {...h, 'history': history};
+    }).toList();
+    widget.data['habits'] = list; await widget.save();
+  }
+
+  int _habitStreak(Map<String, dynamic> habit) {
+    final history = Map<String, dynamic>.from(habit['history'] as Map? ?? {});
+    var day = DateTime.now();
+    if (history[_dayKey(day)] != true) day = day.subtract(const Duration(days: 1));
+    var count = 0;
+    for (var i = 0; i < 366; i++) {
+      if (history[_dayKey(day)] == true) { count++; day = day.subtract(const Duration(days: 1)); } else { break; }
+    }
+    return count;
+  }
+
+  int _stepsToday() => (steps[_dayKey()] as num?)?.toInt() ?? 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    final hour = now.hour;
+    final greeting = hour < 5 ? 'Доброй ночи.' : hour < 12 ? 'Доброе утро.' : hour < 18 ? 'Добрый день.' : 'Добрый вечер.';
+    final completed = tasks.where((t) => t['done'] == true).length;
+    final completedHabits = habits.where((h) => (h['history'] as Map?)?[_dayKey()] == true).length;
+    final moodsList = <(String, String, String)>[('awful','😞','Очень плохо'),('bad','🙁','Плохо'),('neutral','😐','Нормально'),('good','🙂','Хорошо'),('great','😄','Отлично')];
+    final moodRecords = moods.entries.where((e) => e.value is Map && (e.value as Map)['mood'] != null).toList()..sort((a,b) => b.key.compareTo(a.key));
+    return Scaffold(
+      appBar: AppBar(
+        title: const Row(children: [Icon(Icons.wb_sunny_outlined, size: 23), SizedBox(width: 9), Text('DAYLINE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2))]),
+        actions: [IconButton(onPressed: _settings, icon: const Icon(Icons.tune), tooltip: 'Настройки'), const SizedBox(width: 8)],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async { await Future.wait([_loadWeather(), _loadRates()]); },
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+          Text(DateFormat('EEEE, d MMMM', 'ru').format(now), style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary)),
+          const SizedBox(height: 8),
+          Text(greeting, style: theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1)),
+          Text('Вот что важно сегодня.', style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: .68))),
+          const SizedBox(height: 20),
+          _sectionCard(context, title: 'Погода', icon: Icons.cloud_outlined, trailing: IconButton(onPressed: _loadWeather, icon: const Icon(Icons.refresh)), child: _weatherBusy && _weatherText == null ? const LinearProgressIndicator() : Text(_weatherText ?? _weatherError ?? 'Загружаем прогноз…', style: theme.textTheme.bodyMedium?.copyWith(height: 1.6))),
+          const SizedBox(height: 12),
+          _sectionCard(context, title: 'Курсы валют', icon: Icons.currency_exchange, trailing: IconButton(onPressed: _loadRates, icon: const Icon(Icons.refresh)), child: _ratesBusy && _ratesText == null ? const LinearProgressIndicator() : Text(_ratesText ?? _ratesError ?? 'Загружаем курсы…', style: theme.textTheme.bodyMedium?.copyWith(height: 1.6))),
+          const SizedBox(height: 12),
+          _sectionCard(context, title: 'Шаги', icon: Icons.directions_walk, trailing: const Icon(Icons.info_outline), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(NumberFormat.decimalPattern('ru').format(_stepsToday()), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+            Text('из ${settings['goal'] ?? 10000} шагов · ${(_stepsToday() * ((settings['stride'] as num?)?.toDouble() ?? .75)).round()} м', style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 8), ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (_stepsToday() / ((settings['goal'] as num?)?.toDouble() ?? 10000)).clamp(0, 1), minHeight: 8)),
+            const SizedBox(height: 8), Text('Нативный фоновый подсчёт и виджеты Lock Screen/Home Screen будут подключены в платформенном слое iOS/Android.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: .65))),
+          ])),
+          const SizedBox(height: 12),
+          _sectionCard(context, title: 'Настроение', icon: Icons.mood, trailing: Text(DateFormat('d MMM', 'ru').format(now)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(todayMood['label']?.toString() ?? 'Как вы себя чувствуете?', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: moodsList.map((m) => ChoiceChip(label: Text('${m.$2} ${m.$3}'), selected: todayMood['mood'] == m.$1, onSelected: (_) => _chooseMood(m.$1, m.$3))).toList()),
+            if (moodRecords.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('Записей в истории: ${moodRecords.length} · за 7 дней: ${moodRecords.where((e) => DateTime.tryParse('${e.key}T12:00:00')?.isAfter(now.subtract(const Duration(days: 7))) ?? false).length}', style: theme.textTheme.bodySmall)),
+            if ((todayMood['note'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('«${todayMood['note']}»', style: theme.textTheme.bodyMedium?.copyWith(fontStyle: FontStyle.italic))),
+          ])),
+          const SizedBox(height: 12),
+          _sectionCard(context, title: 'План на сегодня', icon: Icons.check_circle_outline, trailing: IconButton(onPressed: _addTask, icon: const Icon(Icons.add)), child: Column(children: [
+            Row(children: [Expanded(child: Text('${tasks.length} задач', style: theme.textTheme.bodySmall)), Text('$completed / ${tasks.length} выполнено', style: theme.textTheme.bodySmall)]),
+            if (tasks.isEmpty) const Padding(padding: EdgeInsets.all(14), child: Text('Пока нет задач. Добавьте первую — и начните с неё.')),
+            ...tasks.map((t) => CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero, value: t['done'] == true, title: Text(t['text'].toString(), style: TextStyle(decoration: t['done'] == true ? TextDecoration.lineThrough : null)), onChanged: (v) => _toggleTask(t['id'].toString(), v ?? false), secondary: IconButton(onPressed: () => _deleteFrom('tasks', t['id'].toString()), icon: const Icon(Icons.close, size: 19)))),
+            Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _addTask, icon: const Icon(Icons.add), label: const Text('Добавить задачу')),
+          ])),
+          const SizedBox(height: 12),
+          _sectionCard(context, title: 'Привычки', icon: Icons.auto_awesome, trailing: Text('$completedHabits / ${habits.length}'), child: Column(children: habits.map((h) {
+            final checked = (h['history'] as Map?)?[_dayKey()] == true;
+            return CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero, value: checked, title: Text('${h['emoji'] ?? '•'}  ${h['name']}'), subtitle: Text('Серия: ${_habitStreak(h)} дн.'), onChanged: (v) => _toggleHabit(h['id'].toString(), v ?? false));
+          }).toList())),
+          const SizedBox(height: 12),
+          _sectionCard(context, title: 'Мысль дня', icon: Icons.format_quote, trailing: IconButton(onPressed: () => setState(() {}), icon: const Icon(Icons.refresh)), child: Builder(builder: (context) {
+            final q = _quotes[(now.year * 1000 + now.month * 31 + now.day) % _quotes.length];
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('“${q.$1}”', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)), const SizedBox(height: 8), Text('— ${q.$2}', style: theme.textTheme.bodySmall)]);
+          })),
+          const SizedBox(height: 12),
+          _sectionCard(context, title: 'События', icon: Icons.event_note, trailing: IconButton(onPressed: () => _addSimpleRecord(title: 'Новое событие', hint: 'Название события', listKey: 'events', textKey: 'name'), icon: const Icon(Icons.add)), child: Column(children: [
+            if (events.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Добавьте событие, встречу или план.')),
+            ...events.map((e) => ListTile(contentPadding: EdgeInsets.zero, title: Text(e['name'].toString()), trailing: IconButton(onPressed: () => _deleteFrom('events', e['id'].toString()), icon: const Icon(Icons.close)))),
+          ])),
+          const SizedBox(height: 12),
+          _sectionCard(context, title: 'Важные даты', icon: Icons.calendar_month, trailing: IconButton(onPressed: _addImportantDate, icon: const Icon(Icons.add)), child: Column(children: [
+            if (dates.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('Дни рождения, поездки, дедлайны — всё в одном месте.')),
+            ...dates.map((d) {
+              final date = DateTime.tryParse('${d['date']}T12:00:00') ?? now;
+              final diff = DateTime(date.year, date.month, date.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+              final label = diff > 0 ? 'Через $diff дн.' : diff == 0 ? 'Сегодня' : 'Прошло ${diff.abs()} дн.';
+              return ListTile(contentPadding: EdgeInsets.zero, title: Text(d['name'].toString()), subtitle: Text(_dateLabel(date)), trailing: Row(mainAxisSize: MainAxisSize.min, children: [Text(label, style: theme.textTheme.labelSmall), IconButton(onPressed: () => _deleteFrom('dates', d['id'].toString()), icon: const Icon(Icons.close))]));
+            }),
+          ])),
+          const SizedBox(height: 24),
+          Center(child: Text('DAYLINE · твой день без лишнего', style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: .5)))),
+        ]),
+      ),
+    );
+  }
+
+  Widget _sectionCard(BuildContext context, {required String title, required IconData icon, required Widget child, Widget? trailing}) {
+    final theme = Theme.of(context);
+    final glass = ((settings['glass'] ?? 72) as num).toDouble() > 0;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: theme.colorScheme.onSurface.withValues(alpha: glass ? .10 : .04)),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [
+          theme.cardColor.withValues(alpha: glass ? .90 : 1),
+          theme.cardColor.withValues(alpha: glass ? .70 : 1),
+        ]),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 24, offset: const Offset(0, 10))],
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [Icon(icon, size: 19, color: theme.colorScheme.primary), const SizedBox(width: 9), Expanded(child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))), if (trailing != null) trailing]),
+        const SizedBox(height: 12), child,
+      ]),
+    );
+  }
+}
