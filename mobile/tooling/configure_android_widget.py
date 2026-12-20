@@ -18,7 +18,10 @@ for permission in (
 
 queries = manifest.find("queries")
 if queries is None:
-    queries = ET.SubElement(manifest, "queries")
+    queries = ET.Element("queries")
+    app_node = manifest.find("application")
+    insert_at = list(manifest).index(app_node) if app_node is not None else len(manifest)
+    manifest.insert(insert_at, queries)
 if not any(node.tag == "package" and node.attrib.get(ANDROID + "name") == "com.google.android.apps.healthdata" for node in queries):
     ET.SubElement(queries, "package", {ANDROID + "name": "com.google.android.apps.healthdata"})
 
@@ -31,7 +34,7 @@ if receiver is None:
     receiver = ET.SubElement(application, "receiver", {
         ANDROID + "name": ".DaylineStepsWidgetProvider",
         ANDROID + "label": "Dayline — шаги",
-        ANDROID + "exported": "false",
+        ANDROID + "exported": "true",
     })
 intent_filter = receiver.find("intent-filter")
 if intent_filter is None:
