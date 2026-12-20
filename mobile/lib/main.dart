@@ -554,23 +554,64 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
 
   Future<void> _importData() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['json'],
-        withData: true,
-      );
+      final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['json'], withData: true);
       if (result == null || result.files.isEmpty) return;
       final bytes = result.files.single.bytes;
       if (bytes == null) throw const FormatException('Не удалось прочитать файл');
       final decoded = jsonDecode(utf8.decode(bytes));
       if (decoded is! Map<String, dynamic>) throw const FormatException('Ожидался JSON-объект Dayline');
-      for (final key in ['tasks', 'events', 'dates', 'habits', 'moods', 'settings', 'steps']) {
-        if (decoded.containsKey(key)) widget.data[key] = decoded[key];
+      final webStorage = decoded['localStorage'];
+      if (webStorage is Map) {
+        dynamic readWeb(String key) {
+          final raw = webStorage[key];
+          if (raw is! String) return raw;
+          try { return jsonDecode(raw); } catch (_) { return raw; }
+        }
+        final importedSettings = Map<String, dynamic>.from(readWeb('dayline.settings.v1') as Map? ?? {});
+        final profile = Map<String, dynamic>.from(readWeb('dayline.walk.profile.v1') as Map? ?? {});
+        final appearance = Map<String, dynamic>.from(readWeb('dayline.appearance.v1') as Map? ?? {});
+        final palette = (appearance['palette'] ?? appearance['theme'] ?? 'night').toString();
+        final mappedTheme = const {'dark':'night','light':'light','ocean':'ocean','aurora':'aurora','sunset':'sunset','mint':'mint'}[palette] ?? 'night';
+        importedSettings.addAll(profile);
+        importedSettings.addAll({
+          'theme': mappedTheme,
+          'glass': appearance['glass'] == false ? 0 : (appearance['glassStrength'] as num?)?.toInt() ?? 72,
+          'moodNotes': readWeb('dayline.moodNotesEnabled') != false,
+          'calorieFormula': readWeb('dayline.calorieFormula') ?? 'simple',
+          'historyPeriod': (readWeb('dayline.historyPeriod') ?? '7').toString(),
+        });
+        widget.data['settings'] = importedSettings;
+        widget.data['tasks'] = readWeb('dayline.tasks.v1') is List ? readWeb('dayline.tasks.v1') : <dynamic>[];
+        widget.data['events'] = readWeb('dayline.events.v1') is List ? readWeb('dayline.events.v1') : <dynamic>[];
+        widget.data['dates'] = readWeb('dayline.dates.v1') is List ? readWeb('dayline.dates.v1') : <dynamic>[];
+        widget.data['habits'] = readWeb('dayline.habits.v1') is List ? readWeb('dayline.habits.v1') : _defaultHabits.map((h) => {...h, 'history': <String, dynamic>{}}).toList();
+        final webMoods = Map<String, dynamic>.from(readWeb('dayline.mood.v1') as Map? ?? {});
+        const labels = {'awful':'Очень плохо','very-bad':'Очень плохо','very_bad':'Очень плохо','bad':'Плохо','neutral':'Нормально','good':'Хорошо','great':'Отлично','excellent':'Отлично'};
+        widget.data['moods'] = webMoods.map((date, value) {
+          if (value is! Map) return MapEntry(date, value);
+          final record = Map<String, dynamic>.from(value);
+          final mood = (record['mood'] ?? '').toString();
+          return MapEntry(date, {...record, 'label': record['label'] ?? labels[mood] ?? mood});
+        });
+        final webHistory = Map<String, dynamic>.from(readWeb('dayline.walk.history.v1') as Map? ?? {});
+        widget.data['steps'] = webHistory.map((date, value) => MapEntry(date, value is Map ? (value['steps'] as num?)?.toInt() ?? 0 : (value as num?)?.toInt() ?? 0));
+        final rates = Map<String, dynamic>.from(readWeb('dayline.rates.v1') as Map? ?? {});
+        if (rates['data'] is Map) {
+          widget.data['rateData'] = rates['data'];
+          widget.data['rateCache'] = {'text': 'Курсы валют импортированы', 'at': rates['at']};
+        }
+        final weather = Map<String, dynamic>.from(readWeb('dayline.weather.v1') as Map? ?? {});
+        if (weather['data'] is Map) widget.data['weatherData'] = weather['data'];
+      } else {
+        for (final key in ['tasks', 'events', 'dates', 'habits', 'moods', 'settings', 'steps', 'rateData', 'weatherData']) {
+          if (decoded.containsKey(key)) widget.data[key] = decoded[key];
+        }
       }
       await widget.save();
+      await _publishWidgetData();
       if (mounted) {
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Данные Dayline импортированы')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Резервная копия Dayline импортирована')));
       }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Не удалось импортировать JSON: $e')));
