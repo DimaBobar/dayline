@@ -830,6 +830,14 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
 
 
   @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _stepSubscription?.cancel();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final now = DateTime.now();
