@@ -192,7 +192,9 @@ if replacements == 0:
     )
 if replacements == 0 and not re.search(r"(?m)^\s*minSdk\s*=\s*26\s*$|^\s*minSdkVersion\s+26\s*$", gradle_source):
     raise SystemExit("Could not set Android minSdk to 26 in the generated app Gradle file")
-if replacements:
+# Persist the file when either compileSdk or minSdk changed. Previously this
+# only wrote on a minSdk change, silently discarding the compileSdk 36 update.
+if compile_replacements or replacements:
     gradle_path.write_text(gradle_updated, encoding="utf-8")
 
 # Generate a small native widget provider and its resources after Flutter scaffolding.
