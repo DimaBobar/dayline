@@ -181,17 +181,26 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     setState(() { _weatherBusy = true; _weatherError = null; });
     try {
       final city = (settings['city'] ?? 'Moscow').toString();
-      final geoUri = Uri.https('geocoding-api.open-meteo.com', '/v1/search', {'name': city, 'count': '1', 'language': 'ru', 'format': 'json'});
-      final geoResponse = await http.get(geoUri).timeout(const Duration(seconds: 12));
-      if (geoResponse.statusCode != 200) throw Exception('Не удалось найти город');
-      final geo = jsonDecode(geoResponse.body) as Map<String, dynamic>;
-      final results = geo['results'] as List? ?? [];
-      if (results.isEmpty) throw Exception('Город не найден');
-      final place = Map<String, dynamic>.from(results.first as Map);
+      Map<String, dynamic> place;
+      final savedLat = double.tryParse((settings['latitude'] ?? '').toString());
+      final savedLon = double.tryParse((settings['longitude'] ?? '').toString());
+      if (savedLat != null && savedLon != null) {
+        place = {'name': city, 'country': '', 'latitude': savedLat, 'longitude': savedLon};
+      } else {
+        final geoUri = Uri.https('geocoding-api.open-meteo.com', '/v1/search', {'name': city, 'count': '1', 'language': 'ru', 'format': 'json'});
+        final geoResponse = await http.get(geoUri).timeout(const Duration(seconds: 12));
+        if (geoResponse.statusCode != 200) throw Exception('Не удалось найти город');
+        final geo = jsonDecode(geoResponse.body) as Map<String, dynamic>;
+        final results = geo['results'] as List? ?? [];
+        if (results.isEmpty) throw Exception('Город не найден');
+        place = Map<String, dynamic>.from(results.first as Map);
+      }
       final weatherUri = Uri.https('api.open-meteo.com', '/v1/forecast', {
         'latitude': '${place['latitude']}', 'longitude': '${place['longitude']}',
         'current': 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code',
+        'hourly': 'temperature_2m,apparent_temperature,precipitation_probability,wind_speed_10m,weather_code',
         'daily': 'temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code',
+        'temperature_unit': settings['units'] == 'fahrenheit' ? 'fahrenheit' : 'celsius',
         'forecast_days': '7', 'timezone': 'auto',
       });
       final response = await http.get(weatherUri).timeout(const Duration(seconds: 12));
@@ -221,6 +230,7 @@ $temp$unit · $description
 Прогноз на 7 дней
 ${forecast.join('
 ')}';
+      widget.data['weatherData'] = {'place': place, 'current': current, 'hourly': json['hourly'], 'daily': daily, 'timezone': json['timezone'], 'at': DateTime.now().toIso8601String()};
       widget.data['weatherCache'] = {'at': DateTime.now().toIso8601String(), 'text': _weatherText};
       await widget.save();
     } catch (e) {
@@ -328,6 +338,8 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
 
   Future<void> _settings() async {
     final city = TextEditingController(text: settings['city']?.toString() ?? 'Moscow');
+    final latitude = TextEditingController(text: settings['latitude']?.toString() ?? '');
+    final longitude = TextEditingController(text: settings['longitude']?.toString() ?? '');
     final weight = TextEditingController(text: '${settings['weight'] ?? 75}');
     final height = TextEditingController(text: '${settings['height'] ?? 175}');
     final age = TextEditingController(text: '${settings['age'] ?? 25}');
@@ -336,7 +348,10 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
     String theme = (settings['theme'] ?? 'night').toString();
     String base = (settings['base'] ?? 'EUR').toString();
     String units = (settings['units'] ?? 'celsius').toString();
-    bool glass = (settings['glass'] ?? 72) > 0;
+    double glassStrength = ((settings['glass'] ?? 72) as num).toDouble();
+    bool glass = glassStrength > 0;
+    String sex = (settings['sex'] ?? 'other').toString();
+    List<String> targets = (settings['targets'] as List? ?? ['USD','GBP','CNY']).map((e) => e.toString()).toList();
     bool moodNotes = settings['moodNotes'] != false;
     await showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (ctx) => StatefulBuilder(builder: (ctx, setDialog) => SafeArea(
       child: Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.of(ctx).viewInsets.bottom + 24), child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -347,21 +362,27 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
           DropdownMenuItem(value: 'ocean', child: Text('Океан')), DropdownMenuItem(value: 'aurora', child: Text('Аврора')),
           DropdownMenuItem(value: 'sunset', child: Text('Закат')), DropdownMenuItem(value: 'mint', child: Text('Мята')),
         ], onChanged: (v) => setDialog(() => theme = v ?? theme)),
-        SwitchListTile(value: glass, onChanged: (v) => setDialog(() => glass = v), title: const Text('Стеклянные панели'), contentPadding: EdgeInsets.zero),
+        SwitchListTile(value: glass, onChanged: (v) => setDialog(() { glass = v; if (v && glassStrength == 0) glassStrength = 72; if (!v) glassStrength = 0; }), title: const Text('Стеклянные панели'), contentPadding: EdgeInsets.zero),
+        Text('Интенсивность стекла · ${glassStrength.round()}%', style: Theme.of(ctx).textTheme.bodySmall),
+        Slider(value: glassStrength.clamp(0, 100), min: 0, max: 100, divisions: 20, onChanged: (v) => setDialog(() { glassStrength = v; glass = v > 0; })),
         const SizedBox(height: 12), const Text('Погода', style: TextStyle(fontWeight: FontWeight.w700)),
         TextField(controller: city, decoration: const InputDecoration(labelText: 'Город')),
+        Row(children: [Expanded(child: TextField(controller: latitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'Широта (необязательно)'))), const SizedBox(width: 8), Expanded(child: TextField(controller: longitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'Долгота (необязательно)')))]),
         DropdownButtonFormField<String>(value: units, decoration: const InputDecoration(labelText: 'Единицы температуры'), items: const [DropdownMenuItem(value: 'celsius', child: Text('Цельсий')), DropdownMenuItem(value: 'fahrenheit', child: Text('Фаренгейт'))], onChanged: (v) => setDialog(() => units = v ?? units)),
         const SizedBox(height: 12), const Text('Валюты', style: TextStyle(fontWeight: FontWeight.w700)),
         DropdownButtonFormField<String>(value: base, decoration: const InputDecoration(labelText: 'Базовая валюта'), items: const ['EUR','USD','GBP','CNY','RUB','CHF','JPY','CAD','AUD'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setDialog(() => base = v ?? base)),
+        const SizedBox(height: 8), Text('Валюты для отображения', style: Theme.of(ctx).textTheme.bodySmall),
+        Wrap(spacing: 4, children: ['EUR','USD','GBP','CNY','RUB','CHF','JPY','CAD','AUD'].where((v) => v != base).map((v) => FilterChip(label: Text(v), selected: targets.contains(v), onSelected: (yes) => setDialog(() { if (yes) { if (!targets.contains(v)) targets.add(v); } else { targets.remove(v); } }))).toList()),
         const SizedBox(height: 12), const Text('Профиль шагомера', style: TextStyle(fontWeight: FontWeight.w700)),
         Row(children: [Expanded(child: TextField(controller: weight, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Вес, кг'))), const SizedBox(width: 8), Expanded(child: TextField(controller: height, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Рост, см')))]),
         Row(children: [Expanded(child: TextField(controller: age, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Возраст'))), const SizedBox(width: 8), Expanded(child: TextField(controller: stride, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Шаг, м')))]),
+        DropdownButtonFormField<String>(value: sex, decoration: const InputDecoration(labelText: 'Пол (для оценки калорий)'), items: const [DropdownMenuItem(value: 'other', child: Text('Не указывать')), DropdownMenuItem(value: 'male', child: Text('Мужской')), DropdownMenuItem(value: 'female', child: Text('Женский'))], onChanged: (v) => setDialog(() => sex = v ?? sex)),
         TextField(controller: goal, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Цель шагов')),
         SwitchListTile(value: moodNotes, onChanged: (v) => setDialog(() => moodNotes = v), title: const Text('Заметки к настроению'), contentPadding: EdgeInsets.zero),
         const SizedBox(height: 16),
         SizedBox(width: double.infinity, child: FilledButton(onPressed: () async {
           final s = settings;
-          s.addAll({'theme': theme, 'glass': glass ? 72 : 0, 'city': city.text.trim().isEmpty ? 'Moscow' : city.text.trim(), 'units': units, 'base': base,
+          s.addAll({'theme': theme, 'glass': glass ? glassStrength : 0, 'city': city.text.trim().isEmpty ? 'Moscow' : city.text.trim(), 'latitude': double.tryParse(latitude.text.replaceAll(',', '.')), 'longitude': double.tryParse(longitude.text.replaceAll(',', '.')), 'units': units, 'base': base, 'targets': targets, 'sex': sex,
             'weight': double.tryParse(weight.text) ?? 75.0, 'height': double.tryParse(height.text) ?? 175.0,
             'age': int.tryParse(age.text) ?? 25, 'stride': double.tryParse(stride.text.replaceAll(',', '.')) ?? 0.75,
             'goal': int.tryParse(goal.text) ?? 10000, 'moodNotes': moodNotes});
