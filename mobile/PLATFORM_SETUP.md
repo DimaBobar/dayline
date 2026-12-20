@@ -22,9 +22,9 @@ Requires macOS and Xcode.
 3. Add `NSMotionUsageDescription` to Runner/Info.plist: `Dayline uses motion data to display your daily step count.`
 4. Add HealthKit read usage text if required by the target SDK and the HealthKit capability.
 5. Add App Groups capability to Runner and the Widget Extension. Use exactly `group.com.dayline.mobile` for both targets.
-6. Call `HomeWidget.setAppGroupId('group.com.dayline.mobile')` before publishing widget data.
-7. Create a Widget Extension named `DaylineStepsWidget`, then add `ios/DaylineStepsWidget/DaylineStepsWidget.swift` to that extension target. Do not add the widget's `@main` entry point to the Runner target.
-8. Ensure the extension's deployment target supports the widget APIs used by the source file; the current source uses modern WidgetKit APIs.
+6. The app calls `HomeWidget.setAppGroupId('group.com.dayline.mobile')` before publishing widget data.
+7. To wire the WidgetKit target locally after generating the Flutter project, run `gem install xcodeproj --no-document` and `ruby tooling/configure_ios_widget.rb`. This adds the `DaylineStepsWidget` extension target, embeds it in Runner, and sets its deployment target to iOS 17. The source file must be compiled only in the extension target, never in Runner.
+8. The CI setup script also creates Runner's HealthKit/App Group entitlements and privacy strings. Review the generated Xcode project and signing capabilities before release.
 9. Keep the date key format consistent with Dart: `yyyy-MM-dd`.
 10. Run on a physical iPhone. The simulator cannot validate real motion sensor behavior.
 
