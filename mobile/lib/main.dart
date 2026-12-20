@@ -1,12 +1,15 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:cross_file/cross_file.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 
-void main() => runApp(const DaylineApp());
+Future<void> main() async {\n  WidgetsFlutterBinding.ensureInitialized();\n  await initializeDateFormatting('ru');\n  runApp(const DaylineApp());\n}
 
 const _green = Color(0xFFB9F36A);
 const _quotes = <(String, String)>[
@@ -120,7 +123,7 @@ class _DaylineAppState extends State<DaylineApp> {
       title: 'Dayline',
       debugShowCheckedModeBanner: false,
       theme: _theme(),
-      locale: const Locale('ru'),
+      locale: const Locale('ru'),\n      supportedLocales: const [Locale('ru'), Locale('en')],\n      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: DashboardPage(data: _data, save: _save, setData: (key, value) { _data[key] = value; _save(); }),
     );
   }
