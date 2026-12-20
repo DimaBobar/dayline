@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:pedometer/pedometer.dart';
@@ -23,7 +24,6 @@ class _DaylineAppState extends State<DaylineApp> {
   bool _nativeStepRunning = false;
   int? _lastSensorCount;
   String? _lastSensorDay;
-  int _lastTodaySteps = 0;
   static const _stepCountKey = 'dayline.native.lastSensorCount';
   static const _stepDayKey = 'dayline.native.lastSensorDay';
 
@@ -77,7 +77,6 @@ class _DaylineAppState extends State<DaylineApp> {
     final prefs = await SharedPreferences.getInstance();
     _lastSensorCount = prefs.getInt(_stepCountKey);
     _lastSensorDay = prefs.getString(_stepDayKey);
-    _lastTodaySteps = 0;
     try {
       await _stepSubscription?.cancel();
       _stepSubscription = Pedometer.stepCountStream.listen((event) async {
