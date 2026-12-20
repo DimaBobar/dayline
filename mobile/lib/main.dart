@@ -707,6 +707,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
         final history = _lastSevenDays();
         final configuredGoal = (settings['goal'] as num?)?.toInt() ?? 10000;
         final maxSteps = history.fold<int>(configuredGoal, (max, e) => e.value > max ? e.value : max).clamp(1, 1000000);
+        final calories = settings['calorieFormula'] == 'profile' ? (_stepsToday() * ((settings['stride'] as num?)?.toDouble() ?? .75) * ((settings['weight'] as num?)?.toDouble() ?? 75) * .0005).round() : (_stepsToday() * .04).round();
         return SafeArea(child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -726,7 +727,6 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
             ...history.reversed.map((e) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(_dateLabel(DateTime.parse(e.key + 'T12:00:00'))), trailing: Text(NumberFormat.decimalPattern('ru').format(e.value) + ' шагов'))),
             const Divider(),
             Text('Расстояние: ' + (_stepsToday() * ((settings['stride'] as num?)?.toDouble() ?? .75) / 1000).toStringAsFixed(2) + ' км', style: Theme.of(ctx).textTheme.titleMedium),
-            final calories = settings['calorieFormula'] == 'profile' ? (_stepsToday() * ((settings['stride'] as num?)?.toDouble() ?? .75) * ((settings['weight'] as num?)?.toDouble() ?? 75) * .0005).round() : (_stepsToday() * .04).round();
             Text('Оценка калорий: $calories ккал', style: Theme.of(ctx).textTheme.bodyMedium),
             Text('Активность (приблизительно): ${(_stepsToday() / 100).round()} мин', style: Theme.of(ctx).textTheme.bodyMedium),
             const SizedBox(height: 8), SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: () async { await _syncStepHistory(); if (ctx.mounted) Navigator.pop(ctx); }, icon: const Icon(Icons.sync), label: const Text('Обновить историю'))),
