@@ -9,7 +9,11 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 
-Future<void> main() async {\n  WidgetsFlutterBinding.ensureInitialized();\n  await initializeDateFormatting('ru');\n  runApp(const DaylineApp());\n}
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('ru');
+  runApp(const DaylineApp());
+}
 
 const _green = Color(0xFFB9F36A);
 const _quotes = <(String, String)>[
@@ -123,7 +127,9 @@ class _DaylineAppState extends State<DaylineApp> {
       title: 'Dayline',
       debugShowCheckedModeBanner: false,
       theme: _theme(),
-      locale: const Locale('ru'),\n      supportedLocales: const [Locale('ru'), Locale('en')],\n      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      locale: const Locale('ru'),
+      supportedLocales: const [Locale('ru'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: DashboardPage(data: _data, save: _save, setData: (key, value) { _data[key] = value; _save(); }),
     );
   }
@@ -191,7 +197,9 @@ class _DashboardPageState extends State<DashboardPage> {
       final wind = current['wind_speed_10m'];
       final code = current['weather_code'] as int? ?? 0;
       final description = _weatherCode(code);
-      _weatherText = '${place['name']}, ${place['country'] ?? ''}\n$temp$unit · $description\nОщущается как $apparent$unit · влажность $humidity% · ветер $wind км/ч';
+      _weatherText = '${place['name']}, ${place['country'] ?? ''}
+$temp$unit · $description
+Ощущается как $apparent$unit · влажность $humidity% · ветер $wind км/ч';
       final daily = Map<String, dynamic>.from(json['daily'] as Map);
       final times = daily['time'] as List? ?? [];
       final max = daily['temperature_2m_max'] as List? ?? [];
@@ -200,7 +208,11 @@ class _DashboardPageState extends State<DashboardPage> {
       for (var i = 0; i < times.length && i < 7; i++) {
         forecast.add('${DateFormat('EEE d.MM', 'ru').format(DateTime.parse(times[i] as String))}: ${min[i]}° / ${max[i]}°');
       }
-      _weatherText = '$_weatherText\n\nПрогноз на 7 дней\n${forecast.join('\n')}';
+      _weatherText = '$_weatherText
+
+Прогноз на 7 дней
+${forecast.join('
+')}';
       widget.data['weatherCache'] = {'at': DateTime.now().toIso8601String(), 'text': _weatherText};
       await widget.save();
     } catch (e) {
@@ -230,7 +242,8 @@ class _DashboardPageState extends State<DashboardPage> {
       if (response.statusCode != 200) throw Exception('Курсы недоступны');
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       final rates = Map<String, dynamic>.from(json['rates'] as Map? ?? {});
-      _ratesText = 'К 1 $base · дата курса ${json['date']}\n${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
+      _ratesText = 'К 1 $base · дата курса ${json['date']}
+${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
       widget.data['rateCache'] = {'at': DateTime.now().toIso8601String(), 'text': _ratesText};
       await widget.save();
     } catch (e) {
