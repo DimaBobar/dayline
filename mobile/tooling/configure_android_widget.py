@@ -46,6 +46,29 @@ application = manifest.find("application")
 if application is None:
     raise SystemExit("AndroidManifest.xml has no <application> element")
 
+# Make the generated app explicitly use Flutter's v2 Android embedding. Some
+# generated/scaffold variants omit this marker, which makes flutter build fail
+# even when Gradle's assembleDebug task itself succeeds.
+if application.attrib.get(ANDROID + "name") == "io.flutter.app.FlutterApplication":
+    application.attrib[ANDROID + "name"] = "${applicationName}"
+
+embedding_metadata = next(
+    (
+        node for node in application.findall("meta-data")
+        if node.attrib.get(ANDROID + "name") == "flutterEmbedding"
+    ),
+    None,
+)
+if embedding_metadata is None:
+    embedding_metadata = ET.SubElement(application, "meta-data")
+embedding_metadata.attrib[ANDROID + "name"] = "flutterEmbedding"
+embedding_metadata.attrib[ANDROID + "value"] = "2"
+
+for node in list(application.findall("meta-data")):
+    if node.attrib.get(ANDROID + "name") == "io.flutter.app.android.SplashScreenUntilFirstFrame":
+        application.remove(node)
+
+
 main_activity = next(
     (
         node
