@@ -28,7 +28,7 @@ Requires macOS and Xcode.
 9. Keep the date key format consistent with Dart: `yyyy-MM-dd`.
 10. Run on a physical iPhone. The simulator cannot validate real motion sensor behavior.
 
-HealthKit is the preferred source for historical daily totals. The app requests read permission and queries the last seven calendar days on launch/resume. iOS may not expose read-denial distinctly from no data. Core Motion updates are not a promise of an always-running background process.
+HealthKit is the preferred source for historical daily totals. The app requests read permission and queries the configured history period on launch/resume. After the read-authorization request, a native `HKObserverQuery` enables hourly background delivery where iOS permits it, refreshes today's aggregate, writes it to the App Group and requests a WidgetKit timeline reload. This is best-effort: iOS may delay or suppress background deliveries and widget refreshes. iOS may not expose read-denial distinctly from no data. Core Motion updates are not a promise of an always-running background process.
 
 ## Android — Health Connect, sensor and home-screen widget
 
