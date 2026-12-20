@@ -304,8 +304,8 @@ ${forecast.join('
       if (response.statusCode != 200) throw Exception('Курсы недоступны');
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       final rates = Map<String, dynamic>.from(json['rates'] as Map? ?? {});
-      _ratesText = 'К 1 $base · дата курса ${json['date']}
-${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
+      _ratesText = 'К 1 $base · дата курса ${json['date']}\\n${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
+      widget.data['rateData'] = {'base': base, 'date': json['date'], 'rates': rates};
       widget.data['rateCache'] = {'at': DateTime.now().toIso8601String(), 'text': _ratesText};
       await widget.save();
     } catch (e) {
@@ -365,7 +365,7 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
         if (history.isEmpty && historyError == null) const Text('История пока недоступна.'),
         ...history.take(30).map((e) {
           final values = Map<String, dynamic>.from(e.value as Map? ?? {});
-          return ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(e.key), trailing: Text(values[to]?.toString() ?? values.values.firstOrNull?.toString() ?? '—'));
+          return ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(e.key), trailing: Text(values[to]?.toString() ?? (values.isNotEmpty ? values.values.first.toString() : '—')));
         }),
         SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: () async { await _loadRates(); if (ctx.mounted) Navigator.pop(ctx); }, icon: const Icon(Icons.refresh), label: const Text('Обновить курсы'))),
       ]))));
