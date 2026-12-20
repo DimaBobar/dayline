@@ -24,6 +24,8 @@ Future<void> main() async {
   runApp(const DaylineApp());
 }
 
+final Health _health = Health();
+
 const _green = Color(0xFFB9F36A);
 const _quotes = <(String, String)>[
   ('Великие дела складываются из маленьких шагов.', 'Винсент ван Гог'),
@@ -177,6 +179,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
   String _stepStatus = 'Проверяем доступ к шагам…';
   bool _stepBusy = false;
   bool _healthReady = false;
+  bool _healthConfigured = false;
   bool _sensorBaselineReady = false;
   int _sensorBaseline = 0;
   int _sensorBaseSteps = 0;
@@ -699,9 +702,9 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       if (!permission.isGranted && mounted) setState(() => _stepStatus = 'Разрешите распознавание активности в настройках Android.');
     }
     try {
-      final health = Health();
-      await health.configure();
-      _healthReady = await health.requestAuthorization([HealthDataType.STEPS], permissions: [HealthDataAccess.READ]);
+      await _health.configure();
+      _healthConfigured = true;
+      _healthReady = await _health.requestAuthorization([HealthDataType.STEPS], permissions: [HealthDataAccess.READ]);
       if (_healthReady && Platform.isIOS) {
         try { await const MethodChannel('dayline/native_steps').invokeMethod<bool>('startHealthBackgroundUpdates'); } catch (_) {}
       }
@@ -723,17 +726,16 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
   }
 
   Future<void> _syncStepHistory() async {
-    if (_stepBusy) return;
+    if (_stepBusy || !_healthConfigured) return;
     _stepBusy = true;
     try {
-      final health = Health();
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
       final fetched = <String, int>{};
       final period = int.tryParse((settings['historyPeriod'] ?? '7').toString()) ?? 7;
       for (var i = 0; i < period.clamp(7, 30); i++) {
         final day = today.subtract(Duration(days: i));
-        final total = await health.getTotalStepsInInterval(day, day.add(const Duration(days: 1)));
+        final total = await _health.getTotalStepsInInterval(day, day.add(const Duration(days: 1)));
         if (total != null) fetched[_dayKey(day)] = total;
       }
       if (fetched.isNotEmpty) {
