@@ -166,6 +166,17 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
   String? _ratesError;
   bool _weatherBusy = false;
   bool _ratesBusy = false;
+  final TextEditingController _amountController = TextEditingController(text: '1');
+  String _convertFrom = 'EUR';
+  String _convertTo = 'USD';
+  int _quoteIndex = (DateTime.now().year * 1000 + DateTime.now().month * 31 + DateTime.now().day) % _quotes.length;
+  StreamSubscription<StepCount>? _stepSubscription;
+  String _stepStatus = 'Проверяем доступ к шагам…';
+  bool _stepBusy = false;
+  bool _healthReady = false;
+  bool _sensorBaselineReady = false;
+  int _sensorBaseline = 0;
+  String _baselineDay = _dayKey();
 
   @override
   void initState() {
