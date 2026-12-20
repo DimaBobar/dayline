@@ -2,9 +2,15 @@ package com.example.dayline_mobile
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetProvider
 import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 class DaylineStepsWidgetProvider : HomeWidgetProvider() {
@@ -14,19 +20,61 @@ class DaylineStepsWidgetProvider : HomeWidgetProvider() {
         appWidgetIds: IntArray,
         widgetData: android.content.SharedPreferences
     ) {
-        val today = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val storedDay = widgetData.getString("dayline_steps_date", "")
-        val steps = if (storedDay == today) widgetData.getInt("dayline_steps_today", 0) else 0
+        val savedSteps = if (storedDay == today) widgetData.getInt("dayline_steps_today", 0) else 0
         val goal = widgetData.getInt("dayline_steps_goal", 10000).coerceAtLeast(1)
-        val formatter = NumberFormat.getIntegerInstance(Locale.getDefault())
+        render(context, appWidgetManager, appWidgetIds, savedSteps, goal)
 
-        appWidgetIds.forEach { id ->
+        // TYPE_STEP_COUNTER is cumulative since reboot. A saved same-day baseline lets the
+        // widget refresh its snapshot without needing the Flutter UI to stay open.
+        val manager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
+        val sensor = manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) ?: return
+        val baselineDay = widgetData.getString("dayline_sensor_baseline_day", "")
+        val baseline = widgetData.getInt("dayline_sensor_baseline", -1)
+        if (baselineDay != today || baseline < 0) return
+
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                val total = event.values.firstOrNull()?.toInt() ?: return
+                val currentBaseline = widgetData.getInt("dayline_sensor_baseline", total)
+                val safeBaseline = if (total < currentBaseline) total else currentBaseline
+                val sensorSteps = (total - safeBaseline).coerceAtLeast(0)
+                val current = if (widgetData.getString("dayline_steps_date", "") == today) {
+                    widgetData.getInt("dayline_steps_today", 0)
+                } else 0
+                val combined = maxOf(current, sensorSteps)
+                widgetData.edit()
+                    .putString("dayline_steps_date", today)
+                    .putInt("dayline_steps_today", combined)
+                    .putInt("dayline_sensor_baseline", safeBaseline)
+                    .putString("dayline_sensor_baseline_day", today)
+                    .putString("dayline_steps_updated", Date().toString())
+                    .apply()
+                render(context, appWidgetManager, appWidgetIds, combined, goal)
+                manager.unregisterListener(this)
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+        manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+    }
+
+    private fun render(
+        context: Context,
+        manager: AppWidgetManager,
+        ids: IntArray,
+        steps: Int,
+        goal: Int
+    ) {
+        val formatter = NumberFormat.getIntegerInstance(Locale.getDefault())
+        ids.forEach { id ->
             val views = RemoteViews(context.packageName, R.layout.dayline_steps_widget)
             views.setTextViewText(R.id.dayline_widget_title, "DAYLINE · ШАГИ")
             views.setTextViewText(R.id.dayline_widget_steps, formatter.format(steps))
             views.setTextViewText(R.id.dayline_widget_goal, "из " + formatter.format(goal) + " шагов")
             views.setProgressBar(R.id.dayline_widget_progress, goal, steps.coerceAtMost(goal), false)
-            appWidgetManager.updateAppWidget(id, views)
+            manager.updateAppWidget(id, views)
         }
     }
 }
