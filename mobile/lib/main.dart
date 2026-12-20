@@ -701,7 +701,8 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
       final fetched = <String, int>{};
-      for (var i = 0; i < 7; i++) {
+      final period = int.tryParse((settings['historyPeriod'] ?? '7').toString()) ?? 7;
+      for (var i = 0; i < period.clamp(7, 30); i++) {
         final day = today.subtract(Duration(days: i));
         final total = await health.getTotalStepsInInterval(day, day.add(const Duration(days: 1)));
         if (total != null) fetched[_dayKey(day)] = total;
@@ -756,10 +757,11 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     } catch (_) {}
   }
 
-  List<MapEntry<String, int>> _lastSevenDays() {
+  List<MapEntry<String, int>> _stepHistory() {
     final all = Map<String, dynamic>.from(widget.data['steps'] as Map? ?? {});
-    return List.generate(7, (i) {
-      final day = DateTime.now().subtract(Duration(days: 6 - i));
+    final period = (int.tryParse((settings['historyPeriod'] ?? '7').toString()) ?? 7).clamp(7, 30);
+    return List.generate(period, (i) {
+      final day = DateTime.now().subtract(Duration(days: period - 1 - i));
       return MapEntry(_dayKey(day), (all[_dayKey(day)] as num?)?.toInt() ?? 0);
     });
   }
@@ -770,7 +772,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     await showModalBottomSheet<void>(
       context: context, isScrollControlled: true, showDragHandle: true,
       builder: (ctx) {
-        final history = _lastSevenDays();
+        final history = _stepHistory();
         final configuredGoal = (settings['goal'] as num?)?.toInt() ?? 10000;
         final maxSteps = history.fold<int>(configuredGoal, (max, e) => e.value > max ? e.value : max).clamp(1, 1000000);
         final calories = settings['calorieFormula'] == 'profile' ? (_stepsToday() * ((settings['stride'] as num?)?.toDouble() ?? .75) * ((settings['weight'] as num?)?.toDouble() ?? 75) * .0005).round() : (_stepsToday() * .04).round();
@@ -780,15 +782,15 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
             Text('История шагов', style: Theme.of(ctx).textTheme.headlineSmall),
             const SizedBox(height: 4), Text(_stepStatus, style: Theme.of(ctx).textTheme.bodySmall),
             const SizedBox(height: 20),
-            Row(crossAxisAlignment: CrossAxisAlignment.end, children: history.map((e) {
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: SizedBox(width: history.length * 48.0, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: history.map((e) {
               final day = DateTime.parse(e.key + 'T12:00:00');
               final height = (e.value / maxSteps * 100).clamp(4.0, 100.0).toDouble();
-              return Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Column(children: [
+              return SizedBox(width: 48, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Column(children: [
                 Text(e.value >= 10000 ? (e.value / 1000).toStringAsFixed(0) + 'k' : e.value.toString(), style: Theme.of(ctx).textTheme.labelSmall),
                 const SizedBox(height: 6), Container(height: height, decoration: BoxDecoration(color: Theme.of(ctx).colorScheme.primary, borderRadius: BorderRadius.circular(7))),
                 const SizedBox(height: 6), Text(DateFormat('EE', 'ru').format(day), style: Theme.of(ctx).textTheme.labelSmall),
               ])));
-            }).toList()),
+            }).toList()))),
             const SizedBox(height: 16),
             ...history.reversed.map((e) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(_dateLabel(DateTime.parse(e.key + 'T12:00:00'))), trailing: Text(NumberFormat.decimalPattern('ru').format(e.value) + ' шагов'))),
             const Divider(),
