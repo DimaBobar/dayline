@@ -269,7 +269,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
         if (current.isNotEmpty) Text('Ощущается как ${current['apparent_temperature'] ?? '—'}$unit · влажность ${current['relative_humidity_2m'] ?? '—'}% · ветер ${current['wind_speed_10m'] ?? '—'} км/ч'),
         const SizedBox(height: 20), Text('Ближайшие 24 часа', style: Theme.of(ctx).textTheme.titleMedium),
         const SizedBox(height: 8),
-        ...List.generate((times.length - start).clamp(0, 24), (n) {
+        ...List.generate((times.length - start).clamp(0, 24).toInt(), (n) {
           final i = start + n;
           final time = times[i].toString();
           final temps = hourly['temperature_2m'] as List? ?? [];
@@ -488,7 +488,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
         ], onChanged: (v) => setDialog(() => theme = v ?? theme)),
         SwitchListTile(value: glass, onChanged: (v) => setDialog(() { glass = v; if (v && glassStrength == 0) glassStrength = 72; if (!v) glassStrength = 0; }), title: const Text('Стеклянные панели'), contentPadding: EdgeInsets.zero),
         Text('Интенсивность стекла · ${glassStrength.round()}%', style: Theme.of(ctx).textTheme.bodySmall),
-        Slider(value: glassStrength.clamp(0, 100), min: 0, max: 100, divisions: 20, onChanged: (v) => setDialog(() { glassStrength = v; glass = v > 0; })),
+        Slider(value: glassStrength.clamp(0, 100).toDouble(), min: 0, max: 100, divisions: 20, onChanged: (v) => setDialog(() { glassStrength = v; glass = v > 0; })),
         const SizedBox(height: 12), const Text('Погода', style: TextStyle(fontWeight: FontWeight.w700)),
         TextField(controller: city, decoration: const InputDecoration(labelText: 'Город')),
         Row(children: [Expanded(child: TextField(controller: latitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'Широта (необязательно)'))), const SizedBox(width: 8), Expanded(child: TextField(controller: longitude, keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), decoration: const InputDecoration(labelText: 'Долгота (необязательно)')))]),
@@ -711,7 +711,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
             const SizedBox(height: 20),
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: history.map((e) {
               final day = DateTime.parse(e.key + 'T12:00:00');
-              final height = (e.value / maxSteps * 100).clamp(4.0, 100.0);
+              final height = (e.value / maxSteps * 100).clamp(4.0, 100.0).toDouble();
               return Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Column(children: [
                 Text(e.value >= 10000 ? (e.value / 1000).toStringAsFixed(0) + 'k' : e.value.toString(), style: Theme.of(ctx).textTheme.labelSmall),
                 const SizedBox(height: 6), Container(height: height, decoration: BoxDecoration(color: Theme.of(ctx).colorScheme.primary, borderRadius: BorderRadius.circular(7))),
@@ -761,7 +761,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
           _sectionCard(context, title: 'Шаги', icon: Icons.directions_walk, trailing: IconButton(onPressed: _showStepDetails, icon: const Icon(Icons.open_in_new)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(NumberFormat.decimalPattern('ru').format(_stepsToday()), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
             Text('из ${settings['goal'] ?? 10000} шагов · ${(_stepsToday() * ((settings['stride'] as num?)?.toDouble() ?? .75)).round()} м', style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 8), ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (_stepsToday() / ((settings['goal'] as num?)?.toDouble() ?? 10000)).clamp(0, 1), minHeight: 8)),
+            const SizedBox(height: 8), ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(value: (_stepsToday() / ((settings['goal'] as num?)?.toDouble() ?? 10000)).clamp(0, 1).toDouble(), minHeight: 8)),
             const SizedBox(height: 8), Text(_stepStatus, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withOpacity(.65))),
             Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _showStepDetails, icon: const Icon(Icons.bar_chart), label: const Text('История за 7 дней'))),
           ])),
