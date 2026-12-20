@@ -44,5 +44,38 @@ unless embed_phase.files_references.include?(widget_target.product_reference)
   build_file.settings = { 'ATTRIBUTES' => ['CodeSignOnCopy', 'RemoveHeadersOnCopy'] }
 end
 
+
+runner_group = project.main_group.find_subpath('Runner', true)
+background_path = '../DaylineStepsWidget/DaylineHealthBackground.swift'
+background_ref = runner_group.files.find { |file| file.path == background_path }
+background_ref ||= runner_group.new_file(background_path)
+unless app_target.source_build_phase.files_references.include?(background_ref)
+  app_target.add_file_references([background_ref])
+end
+
+app_delegate_path = File.join(root, 'ios', 'Runner', 'AppDelegate.swift')
+if File.exist?(app_delegate_path)
+  app_delegate = File.read(app_delegate_path)
+  marker = '    GeneratedPluginRegistrant.register(with: self)'
+  channel_setup = <<~SWIFT
+        GeneratedPluginRegistrant.register(with: self)
+        if let controller = window?.rootViewController as? FlutterViewController {
+          let channel = FlutterMethodChannel(name: "dayline/native_steps", binaryMessenger: controller.binaryMessenger)
+          channel.setMethodCallHandler { call, result in
+            if call.method == "startHealthBackgroundUpdates" {
+              DaylineHealthBackground.shared.start()
+              result(true)
+            } else {
+              result(FlutterMethodNotImplemented)
+            }
+          }
+        }
+  SWIFT
+  unless app_delegate.include?('dayline/native_steps')
+    app_delegate.sub!(marker, channel_setup.rstrip)
+    File.write(app_delegate_path, app_delegate)
+  end
+end
+
 project.save
-puts 'DaylineStepsWidget target configured.'
+puts 'DaylineStepsWidget target and HealthKit background bridge configured.'
