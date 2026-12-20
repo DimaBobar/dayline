@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:cross_file/cross_file.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -373,8 +374,28 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
   }
 
   Future<void> _importData() async {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Импорт файла подключается вместе с системным выбором файлов на следующем этапе.')));
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final bytes = result.files.single.bytes;
+      if (bytes == null) throw const FormatException('Не удалось прочитать файл');
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is! Map<String, dynamic>) throw const FormatException('Ожидался JSON-объект Dayline');
+      for (final key in ['tasks', 'events', 'dates', 'habits', 'moods', 'settings', 'steps']) {
+        if (decoded.containsKey(key)) widget.data[key] = decoded[key];
+      }
+      await widget.save();
+      if (mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Данные Dayline импортированы')));
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Не удалось импортировать JSON: $e')));
+    }
   }
 
   Future<void> _clearData() async {
