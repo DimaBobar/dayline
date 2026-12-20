@@ -179,6 +179,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
   bool _healthReady = false;
   bool _sensorBaselineReady = false;
   int _sensorBaseline = 0;
+  int _sensorBaseSteps = 0;
   String _baselineDay = _dayKey();
 
   @override
@@ -191,6 +192,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     if (baseline != null && baseline['day'] == _dayKey()) {
       _baselineDay = _dayKey();
       _sensorBaseline = (baseline['steps'] as num?)?.toInt() ?? 0;
+      _sensorBaseSteps = (baseline['baseSteps'] as num?)?.toInt() ?? _stepsToday();
       _sensorBaselineReady = true;
     }
     _initSteps();
@@ -738,6 +740,10 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
         final existing = Map<String, dynamic>.from(widget.data['steps'] as Map? ?? {});
         fetched.forEach((key, value) { existing[key] = value; });
         widget.data['steps'] = existing;
+        if (_sensorBaselineReady && _baselineDay == _dayKey() && _stepsToday() > _sensorBaseSteps) {
+          _sensorBaseSteps = _stepsToday();
+          widget.data['sensorBaseline'] = {'day': _baselineDay, 'steps': _sensorBaseline, 'baseSteps': _sensorBaseSteps};
+        }
         _healthReady = true;
         _stepStatus = 'Синхронизировано с данными здоровья';
         await widget.save();
@@ -758,8 +764,9 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     if (_baselineDay != today || !_sensorBaselineReady) {
       _baselineDay = today;
       _sensorBaseline = sensorSteps;
+      _sensorBaseSteps = _stepsToday();
       _sensorBaselineReady = true;
-      widget.data['sensorBaseline'] = {'day': today, 'steps': sensorSteps};
+      widget.data['sensorBaseline'] = {'day': today, 'steps': sensorSteps, 'baseSteps': _sensorBaseSteps};
       await widget.save();
       await _publishWidgetData();
       if (!_healthReady) { _stepStatus = 'Датчик подключён · синхронизируем историю'; if (mounted) setState(() {}); }
@@ -767,11 +774,12 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     }
     if (sensorSteps < _sensorBaseline) {
       _sensorBaseline = sensorSteps;
-      widget.data['sensorBaseline'] = {'day': today, 'steps': sensorSteps};
+      _sensorBaseSteps = _stepsToday();
+      widget.data['sensorBaseline'] = {'day': today, 'steps': sensorSteps, 'baseSteps': _sensorBaseSteps};
       await widget.save();
       await _publishWidgetData();
     }
-    final sensorToday = (sensorSteps - _sensorBaseline).clamp(0, 1000000);
+    final sensorToday = (_sensorBaseSteps + sensorSteps - _sensorBaseline).clamp(0, 1000000);
     final current = _stepsToday();
     if (sensorToday > current) {
       final all = Map<String, dynamic>.from(widget.data['steps'] as Map? ?? {});
@@ -790,6 +798,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       await HomeWidget.saveWidgetData<int>('dayline_steps_goal', (settings['goal'] as num?)?.toInt() ?? 10000);
       await HomeWidget.saveWidgetData<String>('dayline_steps_updated', DateTime.now().toIso8601String());
       await HomeWidget.saveWidgetData<int>('dayline_sensor_baseline', _sensorBaseline);
+      await HomeWidget.saveWidgetData<int>('dayline_sensor_base_steps', _sensorBaseSteps);
       await HomeWidget.saveWidgetData<String>('dayline_sensor_baseline_day', _baselineDay);
       await HomeWidget.updateWidget(name: 'DaylineStepsWidget', iOSName: 'DaylineStepsWidget');
     } catch (_) {}
