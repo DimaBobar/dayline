@@ -63,7 +63,9 @@ final class DaylineHealthBackground {
             defaults?.set(ISO8601DateFormatter().string(from: now), forKey: "dayline_steps_updated")
 
             DispatchQueue.main.async {
-                WidgetCenter.shared.reloadAllTimelines()
+                if #available(iOS 14.0, *) {
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
                 completion()
             }
         }
