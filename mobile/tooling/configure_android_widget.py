@@ -159,6 +159,26 @@ if gradle_path is None:
     raise SystemExit("Could not find generated android/app/build.gradle(.kts)")
 
 gradle_source = gradle_path.read_text(encoding="utf-8")
+
+# Current AndroidX lifecycle artifacts require compileSdk 36+. Keep targetSdk
+# unchanged; compileSdk only controls which API definitions are available.
+gradle_source, compile_replacements = re.subn(
+    r"(?m)^(\s*compileSdk\s*=\s*)(?:flutter\.compileSdkVersion|\d+)\s*$",
+    r"\g<1>36",
+    gradle_source,
+)
+if compile_replacements == 0:
+    gradle_source, compile_replacements = re.subn(
+        r"(?m)^(\s*compileSdkVersion\s+)(?:flutter\.compileSdkVersion|\d+)\s*$",
+        r"\g<1>36",
+        gradle_source,
+    )
+if compile_replacements == 0 and not re.search(
+    r"(?m)^\s*compileSdk\s*=\s*36\s*$|^\s*compileSdkVersion\s+36\s*$",
+    gradle_source,
+):
+    raise SystemExit("Could not set Android compileSdk to 36 in the generated app Gradle file")
+
 gradle_updated, replacements = re.subn(
     r"(?m)^(\s*minSdk\s*=\s*)flutter\.minSdkVersion\s*$",
     r"\g<1>26",
