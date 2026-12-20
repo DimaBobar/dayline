@@ -1,5 +1,6 @@
 from pathlib import Path
 import re
+import json
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -200,40 +201,53 @@ print("\n".join(line.strip() for line in gradle_updated.splitlines()
                  if re.match(r"\s*(compileSdk|compileSdkVersion|minSdk|minSdkVersion)\b", line)))
 
 # Flutter plugins can retain the Flutter SDK's older compileSdk even when the
-# app module is raised to API 36. Normalize Android Gradle files in every cached
-# package after dependency resolution so AAR metadata checks use API 36 too.
-pub_cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
-if pub_cache.exists():
-    plugin_gradle_files = [
-        path for path in pub_cache.rglob("build.gradle*")
-        if path.is_file() and path.parent.name == "android"
-    ]
-    patched_plugins = []
-    for plugin_gradle_path in plugin_gradle_files:
-        plugin_source = plugin_gradle_path.read_text(encoding="utf-8")
-        plugin_updated = plugin_source
-        plugin_updated = re.sub(
-            r"(?m)^([ \t]*compileSdk[ \t]*=[ \t]*)[^\r\n]+",
-            r"\g<1>36",
-            plugin_updated,
+# app module is raised to API 36. Read package roots from Flutter's resolved
+# package_config so this works even when PUB_CACHE is customized.
+package_config = ROOT / ".dart_tool/package_config.json"
+package_roots = []
+if package_config.exists():
+    package_data = json.loads(package_config.read_text(encoding="utf-8"))
+    for package in package_data.get("packages", []):
+        root_uri = package.get("rootUri", "")
+        if root_uri.startswith("file://"):
+            package_root = Path(root_uri[7:])
+        else:
+            package_root = (package_config.parent / root_uri).resolve()
+        if package_root.exists():
+            package_roots.append(package_root)
+plugin_gradle_files = []
+for package_root in package_roots:
+    android_dir = package_root / "android"
+    if android_dir.is_dir():
+        plugin_gradle_files.extend(
+            path for path in android_dir.glob("build.gradle*") if path.is_file()
         )
-        plugin_updated = re.sub(
-            r"(?m)^([ \t]*compileSdkVersion[ \t]+)[^\r\n]+",
-            r"\g<1>36",
-            plugin_updated,
-        )
-        plugin_updated = re.sub(
-            r"(?m)^([ \t]*compileSdkVersion[ \t]*\()[^\r\n)]+\)",
-            r"\g<1>36)",
-            plugin_updated,
-        )
-        if plugin_updated != plugin_source:
-            plugin_gradle_path.write_text(plugin_updated, encoding="utf-8")
-            patched_plugins.append(str(plugin_gradle_path))
-    print(f"Found {len(plugin_gradle_files)} cached Android Gradle module file(s)")
-    print(f"Aligned {len(patched_plugins)} cached Android plugin module(s) to compileSdk 36")
-    for plugin_path in patched_plugins:
-        print(f"  {plugin_path}")
+patched_plugins = []
+for plugin_gradle_path in plugin_gradle_files:
+    plugin_source = plugin_gradle_path.read_text(encoding="utf-8")
+    plugin_updated = re.sub(
+        r"(?m)^([ \\t]*compileSdk[ \\t]*=[ \\t]*)[^\\r\\n]+",
+        r"\\g<1>36",
+        plugin_source,
+    )
+    plugin_updated = re.sub(
+        r"(?m)^([ \\t]*compileSdkVersion[ \\t]+)[^\\r\\n]+",
+        r"\\g<1>36",
+        plugin_updated,
+    )
+    plugin_updated = re.sub(
+        r"(?m)^([ \\t]*compileSdkVersion[ \\t]*\\()[^\\r\\n)]+\\)",
+        r"\\g<1>36)",
+        plugin_updated,
+    )
+    if plugin_updated != plugin_source:
+        plugin_gradle_path.write_text(plugin_updated, encoding="utf-8")
+        patched_plugins.append(str(plugin_gradle_path))
+print(f"Found {len(package_roots)} resolved Dart package roots")
+print(f"Found {len(plugin_gradle_files)} package Android Gradle module file(s)")
+print(f"Aligned {len(patched_plugins)} Android plugin module(s) to compileSdk 36")
+for plugin_path in patched_plugins:
+    print(f"  {plugin_path}")
 
 # Generate a small native widget provider and its resources after Flutter scaffolding.
 # The provider reads the values published by home_widget from shared preferences.
