@@ -26,7 +26,9 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter create --platforms=android,ios --project-name=dayline_mobile --org=com.example --no-pub .
+      - run: cp pubspec.yaml /tmp/dayline-pubspec.yaml && cp lib/main.dart /tmp/dayline-main.dart && cp test/widget_test.dart /tmp/dayline-test.dart
+      - run: flutter create --platforms=android,ios --project-name=dayline_mobile --org=com.example --no-pub --overwrite .
+      - run: cp /tmp/dayline-pubspec.yaml pubspec.yaml && cp /tmp/dayline-main.dart lib/main.dart && cp /tmp/dayline-test.dart test/widget_test.dart
       - run: python tooling/configure_android_widget.py
       - run: flutter pub get
       - run: flutter analyze
@@ -44,7 +46,9 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter create --platforms=ios,android --project-name=dayline_mobile --org=com.example --no-pub .
+      - run: cp pubspec.yaml /tmp/dayline-pubspec.yaml && cp lib/main.dart /tmp/dayline-main.dart && cp test/widget_test.dart /tmp/dayline-test.dart
+      - run: flutter create --platforms=ios,android --project-name=dayline_mobile --org=com.example --no-pub --overwrite .
+      - run: cp /tmp/dayline-pubspec.yaml pubspec.yaml && cp /tmp/dayline-main.dart lib/main.dart && cp /tmp/dayline-test.dart test/widget_test.dart
       - run: python tooling/configure_ios_permissions.py
       - run: gem install xcodeproj --no-document
       - run: ruby tooling/configure_ios_widget.rb
