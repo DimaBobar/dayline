@@ -27,7 +27,12 @@ struct DaylineStepProvider: TimelineProvider {
 
     private func loadEntry() -> DaylineStepEntry {
         let defaults = UserDefaults(suiteName: daylineGroup)
-        let formatter = DateFormatter()\n        formatter.calendar = Calendar.current\n        formatter.locale = Locale(identifier: "en_US_POSIX")\n        formatter.timeZone = TimeZone.current\n        formatter.dateFormat = "yyyy-MM-dd"\n        let dayKey = formatter.string(from: .now)
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar.current
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone.current
+        formatter.dateFormat = "yyyy-MM-dd"
+        let dayKey = formatter.string(from: .now)
         let storedDay = defaults?.string(forKey: "dayline_steps_date") ?? ""
         let count = storedDay == dayKey ? defaults?.integer(forKey: "dayline_steps_today") ?? 0 : 0
         let goal = max(defaults?.integer(forKey: "dayline_steps_goal") ?? 10000, 1)
