@@ -1,9 +1,5 @@
 name: Dayline mobile CI
 
-concurrency:
-  group: dayline-mobile-${{ github.ref }}
-  cancel-in-progress: true
-
 on:
   pull_request:
     paths:
@@ -18,45 +14,192 @@ on:
       - ".github/workflows/dayline-mobile-ci.yml"
   workflow_dispatch:
 
+concurrency:
+  group: dayline-mobile-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   android:
+    name: Android analyze, test and build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: mobile
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - run: cp pubspec.yaml /tmp/dayline-pubspec.yaml && cp lib/main.dart /tmp/dayline-main.dart && cp test/widget_test.dart /tmp/dayline-test.dart
-      - run: flutter create --platforms=android,ios --project-name=dayline_mobile --org=com.example --no-pub --overwrite .
-      - run: cp /tmp/dayline-pubspec.yaml pubspec.yaml && cp /tmp/dayline-main.dart lib/main.dart && cp /tmp/dayline-test.dart test/widget_test.dart
-      - run: python tooling/configure_android_widget.py
-      - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - run: flutter test
-      - run: flutter build apk --debug
+
+      - name: Print toolchain versions
+        run: |
+          node -v
+          java -version
+          flutter --version
+          dart --version
+
+      - name: Preserve app files before platform scaffolding
+        run: |
+          cp pubspec.yaml /tmp/dayline-pubspec.yaml
+          cp lib/main.dart /tmp/dayline-main.dart
+          cp test/widget_test.dart /tmp/dayline-test.dart
+
+      - name: Generate Flutter platform scaffolding
+        run: flutter create --platforms=android,ios --project-name=dayline_mobile --org=com.example --no-pub --overwrite .
+
+      - name: Restore app files
+        run: |
+          cp /tmp/dayline-pubspec.yaml pubspec.yaml
+          cp /tmp/dayline-main.dart lib/main.dart
+          cp /tmp/dayline-test.dart test/widget_test.dart
+
+      - name: Configure Android step widget
+        run: python tooling/configure_android_widget.py
+
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Run Flutter tests
+        run: flutter test
+
+      - name: Assemble Android debug APK and run unit tests
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug testDebugUnitTest --stacktrace
+
+      - name: Build APK through Flutter
+        run: flutter build apk --debug
+
+      - name: Upload Android APK
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: dayline-android-debug-apk
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
 
   ios:
-    runs-on: macos-latest
+    name: iOS analyze, test and simulator build
+    runs-on: macos-15
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: mobile
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - run: cp pubspec.yaml /tmp/dayline-pubspec.yaml && cp lib/main.dart /tmp/dayline-main.dart && cp test/widget_test.dart /tmp/dayline-test.dart
-      - run: flutter create --platforms=ios,android --project-name=dayline_mobile --org=com.example --no-pub --overwrite .
-      - run: cp /tmp/dayline-pubspec.yaml pubspec.yaml && cp /tmp/dayline-main.dart lib/main.dart && cp /tmp/dayline-test.dart test/widget_test.dart
-      - run: python tooling/configure_ios_permissions.py
-      - run: gem install xcodeproj --no-document
-      - run: ruby tooling/configure_ios_widget.rb
-      - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - run: flutter test
-      - run: flutter build ios --debug --no-codesign
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
+          xcode-select -p
+
+      - name: Print toolchain versions
+        run: |
+          node -v
+          xcodebuild -version
+          swift --version
+          ruby --version
+          pod --version
+          flutter --version
+          dart --version
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/CocoaPods
+            mobile/ios/Pods
+          key: ios-pods-${{ runner.os }}-${{ hashFiles('mobile/ios/Podfile.lock', 'mobile/pubspec.lock') }}
+          restore-keys: |
+            ios-pods-${{ runner.os }}-
+
+      - name: Cache Swift Package Manager
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: ios-spm-${{ runner.os }}-${{ hashFiles('mobile/ios/Runner.xcodeproj/project.pbxproj', 'mobile/ios/Podfile.lock') }}
+          restore-keys: |
+            ios-spm-${{ runner.os }}-
+
+      - name: Preserve app files before platform scaffolding
+        run: |
+          cp pubspec.yaml /tmp/dayline-pubspec.yaml
+          cp lib/main.dart /tmp/dayline-main.dart
+          cp test/widget_test.dart /tmp/dayline-test.dart
+
+      - name: Generate Flutter platform scaffolding
+        run: flutter create --platforms=ios,android --project-name=dayline_mobile --org=com.example --no-pub --overwrite .
+
+      - name: Restore app files
+        run: |
+          cp /tmp/dayline-pubspec.yaml pubspec.yaml
+          cp /tmp/dayline-main.dart lib/main.dart
+          cp /tmp/dayline-test.dart test/widget_test.dart
+
+      - name: Configure iOS permissions and entitlements
+        run: python tooling/configure_ios_permissions.py
+
+      - name: Install Xcode project helper
+        run: gem install xcodeproj --no-document
+
+      - name: Configure WidgetKit extension and HealthKit bridge
+        run: ruby tooling/configure_ios_widget.rb
+
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Run Flutter tests
+        run: flutter test
+
+      - name: Install CocoaPods dependencies
+        run: |
+          cd ios
+          pod install
+
+      - name: Show available Xcode destinations
+        run: |
+          xcodebuild -showdestinations -workspace ios/Runner.xcworkspace -scheme Runner
+
+      - name: Build iOS app for simulator
+        run: flutter build ios --simulator --debug --no-codesign
+
+      - name: Upload iOS simulator app
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: dayline-ios-simulator-app
+          path: mobile/build/ios/iphonesimulator/Runner.app
+          if-no-files-found: error
+          retention-days: 7
