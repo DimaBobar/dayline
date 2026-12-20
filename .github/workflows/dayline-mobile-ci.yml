@@ -87,6 +87,9 @@ jobs:
           set -o pipefail
           flutter pub get --verbose 2>&1 | tee /tmp/dayline-pub-get.log
 
+      - name: Align Android plugin compileSdk
+        run: python tooling/configure_android_widget.py
+
       - name: Upload resolved Pub lockfile
         if: success()
         uses: actions/upload-artifact@v7
