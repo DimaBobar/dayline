@@ -38,14 +38,14 @@ class DaylineStepsWidgetProvider : HomeWidgetProvider() {
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 val total = event.values.firstOrNull()?.toInt() ?: return
+                val current = if (widgetData.getString("dayline_steps_date", "") == today) {
+                    widgetData.getInt("dayline_steps_today", 0)
+                } else 0
                 val currentBaseline = widgetData.getInt("dayline_sensor_baseline", total)
                 val resetBaseline = needsNewBaseline || total < currentBaseline
                 val safeBaseline = if (resetBaseline) total else currentBaseline
                 val safeBaseSteps = if (resetBaseline) current else widgetData.getInt("dayline_sensor_base_steps", baselineSteps)
                 val sensorSteps = (safeBaseSteps + total - safeBaseline).coerceAtLeast(0)
-                val current = if (widgetData.getString("dayline_steps_date", "") == today) {
-                    widgetData.getInt("dayline_steps_today", 0)
-                } else 0
                 val combined = maxOf(current, sensorSteps)
                 widgetData.edit()
                     .putString("dayline_steps_date", today)
