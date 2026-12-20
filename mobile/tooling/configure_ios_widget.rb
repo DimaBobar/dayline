@@ -224,13 +224,17 @@ SWIFT
 # Xcode 16+ can create a dependency cycle while extracting App Intents
 # metadata for the Runner bundle when a WidgetKit extension is embedded.
 # Dayline does not use App Intents, so disable this unrelated build phase.
+# Keep the generated app and its embedded extension on an explicit, matching
+# bundle-identifier hierarchy. Flutter scaffolding is regenerated in CI.
+runner_bundle_id = 'com.example.dayline_mobile'
 app_target.build_configurations.each do |config|
+  config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = runner_bundle_id
   config.build_settings['ENABLE_APP_INTENTS_METADATA_GENERATION'] = 'NO'
 end
 
 widget_target.build_configurations.each do |config|
   settings = config.build_settings
-  settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.example.dayline_mobile.DaylineStepsWidget'
+  settings['PRODUCT_BUNDLE_IDENTIFIER'] = "#{runner_bundle_id}.DaylineStepsWidget"
   settings['PRODUCT_NAME'] = '$(TARGET_NAME)'
   settings['INFOPLIST_FILE'] = 'DaylineStepsWidget/Info.plist'
   settings['CODE_SIGN_ENTITLEMENTS'] = 'DaylineStepsWidget/DaylineStepsWidget.entitlements'
