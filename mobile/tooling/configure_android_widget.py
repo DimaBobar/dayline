@@ -147,3 +147,30 @@ if strings_root.find("string[@name='dayline_steps_widget_description']") is None
 
 ET.indent(strings_tree, space="    ")
 strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
+
+// The health plugin now requires Android API 26 or newer. Keep the generated
+// Flutter scaffold aligned with that requirement instead of failing at manifest merge.
+gradle_candidates = [
+    ROOT / "android/app/build.gradle.kts",
+    ROOT / "android/app/build.gradle",
+]
+gradle_path = next((path for path in gradle_candidates if path.exists()), None)
+if gradle_path is None:
+    raise SystemExit("Could not find generated android/app/build.gradle(.kts)")
+
+gradle_source = gradle_path.read_text(encoding="utf-8")
+gradle_updated, replacements = re.subn(
+    r"(?m)^(\s*minSdk\s*=\s*)flutter\.minSdkVersion\s*$",
+    r"\g<1>26",
+    gradle_source,
+)
+if replacements == 0:
+    gradle_updated, replacements = re.subn(
+        r"(?m)^(\s*minSdkVersion\s+)flutter\.minSdkVersion\s*$",
+        r"\g<1>26",
+        gradle_source,
+    )
+if replacements == 0 and not re.search(r"(?m)^\s*minSdk\s*=\s*26\s*$|^\s*minSdkVersion\s+26\s*$", gradle_source):
+    raise SystemExit("Could not set Android minSdk to 26 in the generated app Gradle file")
+if replacements:
+    gradle_path.write_text(gradle_updated, encoding="utf-8")
