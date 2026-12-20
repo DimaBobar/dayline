@@ -23,9 +23,7 @@ entitlements.write_bytes(plistlib.dumps({
 project = ios / "Runner.xcodeproj/project.pbxproj"
 if project.exists():
     content = project.read_text(encoding="utf-8")
-    content = re.sub(
-        r"(PRODUCT_BUNDLE_IDENTIFIER = com\\.example\\.dayline_mobile;)",
-        r"\\1\n\t\t\t\tCODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;",
-        content,
-    )
+    marker = "PRODUCT_BUNDLE_IDENTIFIER = com.example.dayline_mobile;"
+    addition = marker + "\\n\\t\\t\\t\\tCODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;"
+    content = content.replace(marker, addition)
     project.write_text(content, encoding="utf-8")
