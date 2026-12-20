@@ -495,7 +495,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
           final value = Map<String, dynamic>.from(e.value as Map);
           final note = (value['note'] ?? '').toString();
           final mood = (value['label'] ?? 'Настроение').toString();
-          final emoji = const {'Очень плохо':'😞','Плохо':'🙁','Нормально':'😐','Хорошо':'🙂','Отлично':'😄'}[mood] ?? '•';
+          final emoji = const {'Ужасно':'😞','Плохо':'😕','Не очень':'🙁','Нормально':'😐','Хорошо':'🙂','Отлично':'😄','Великолепно':'🤩'}[mood] ?? '•';
           return ListTile(contentPadding: EdgeInsets.zero, leading: Text(emoji, style: const TextStyle(fontSize: 24)), title: Text(mood), subtitle: note.isEmpty ? null : Text(note), trailing: Text(DateFormat('d MMM', 'ru').format(DateTime.parse(e.key + 'T12:00:00'))));
         }).toList())),
       ])),
