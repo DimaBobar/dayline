@@ -13,8 +13,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
 
     expect(find.text('DAYLINE'), findsOneWidget);
-    expect(find.text('План на сегодня'), findsOneWidget);
-    expect(find.text('Привычки'), findsOneWidget);
-    expect(find.text('Шаги'), findsOneWidget);
+
+    final scrollable = find.byType(Scrollable).first;
+    for (final section in ['Шаги', 'План на сегодня', 'Привычки']) {
+      await tester.scrollUntilVisible(
+        find.text(section),
+        250,
+        scrollable: scrollable,
+      );
+      expect(find.text(section), findsOneWidget);
+    }
   });
 }
