@@ -173,6 +173,12 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     WidgetsBinding.instance.addObserver(this);
     _loadWeather();
     _loadRates();
+    final baseline = widget.data['sensorBaseline'] as Map?;
+    if (baseline != null && baseline['day'] == _dayKey()) {
+      _baselineDay = _dayKey();
+      _sensorBaseline = (baseline['steps'] as num?)?.toInt() ?? 0;
+      _sensorBaselineReady = true;
+    }
     _initSteps();
   }
 
@@ -732,12 +738,14 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       _baselineDay = today;
       _sensorBaseline = sensorSteps;
       _sensorBaselineReady = true;
+      widget.data['sensorBaseline'] = {'day': today, 'steps': sensorSteps};
+      await widget.save();
       if (!_healthReady) { _stepStatus = 'Датчик подключён · синхронизируем историю'; if (mounted) setState(() {}); }
       return;
     }
     final sensorToday = (sensorSteps - _sensorBaseline).clamp(0, 1000000);
     final current = _stepsToday();
-    if (!_healthReady && sensorToday > current) {
+    if (sensorToday > current) {
       final all = Map<String, dynamic>.from(widget.data['steps'] as Map? ?? {});
       all[today] = sensorToday;
       widget.data['steps'] = all;
