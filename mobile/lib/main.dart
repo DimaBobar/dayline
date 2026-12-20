@@ -317,6 +317,68 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
     }
   }
 
+
+  Future<void> _showCurrencyDetails() async {
+    final amount = TextEditingController(text: '1');
+    final rateData = Map<String, dynamic>.from(widget.data['rateData'] as Map? ?? {});
+    final base = (rateData['base'] ?? settings['base'] ?? 'EUR').toString();
+    final rates = Map<String, dynamic>.from(rateData['rates'] as Map? ?? {});
+    final currencies = <String>{base, ...rates.keys}.toList()..sort();
+    String from = currencies.contains(base) ? base : currencies.first;
+    String to = currencies.firstWhere((c) => c != from, orElse: () => from);
+    List<MapEntry<String, dynamic>> history = [];
+    String? historyError;
+    try {
+      final end = DateTime.now();
+      final start = end.subtract(const Duration(days: 30));
+      String key(DateTime d) => _dayKey(d);
+      final uri = Uri.https('api.frankfurter.app', '/${key(start)}..${key(end)}', {'from': base, 'to': currencies.where((c) => c != base).join(',')});
+      final response = await http.get(uri).timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) throw Exception('История курсов недоступна');
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final data = Map<String, dynamic>.from(json['rates'] as Map? ?? {});
+      history = data.entries.toList()..sort((a,b) => b.key.compareTo(a.key));
+    } catch (_) {
+      historyError = 'Не удалось загрузить историю за 30 дней.';
+    }
+    if (!mounted) { amount.dispose(); return; }
+    await showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (ctx) => StatefulBuilder(builder: (ctx, setDialog) {
+      final liveRates = Map<String, dynamic>.from(widget.data['rateData']?['rates'] as Map? ?? rates);
+      double rate(String currency) => currency == base ? 1 : (liveRates[currency] as num?)?.toDouble() ?? double.nan;
+      final n = double.tryParse(amount.text.replaceAll(',', '.')) ?? 0;
+      final result = n / rate(from) * rate(to);
+      return SafeArea(child: Padding(padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.of(ctx).viewInsets.bottom + 24), child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Валюты', style: Theme.of(ctx).textTheme.headlineSmall),
+        Text('Базовая валюта: $base · курс на ${rateData['date'] ?? '—'}', style: Theme.of(ctx).textTheme.bodySmall),
+        const SizedBox(height: 12),
+        ...currencies.where((c) => c != base).map((c) => ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(c), subtitle: Text(_currencyName(c)), trailing: Text((liveRates[c] as num?)?.toStringAsFixed(4) ?? '—'))),
+        const Divider(), Text('Конвертер', style: Theme.of(ctx).textTheme.titleMedium),
+        TextField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Сумма'), onChanged: (_) => setDialog(() {})),
+        Row(children: [
+          Expanded(child: DropdownButtonFormField<String>(value: from, decoration: const InputDecoration(labelText: 'Из'), items: currencies.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(), onChanged: (v) => setDialog(() => from = v ?? from))),
+          const SizedBox(width: 8), const Icon(Icons.arrow_forward),
+          const SizedBox(width: 8), Expanded(child: DropdownButtonFormField<String>(value: to, decoration: const InputDecoration(labelText: 'В'), items: currencies.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(), onChanged: (v) => setDialog(() => to = v ?? to))),
+        ]),
+        const SizedBox(height: 12), Text(result.isFinite ? '${NumberFormat('#,##0.00##', 'ru').format(result)} $to' : 'Курс для выбранной валюты недоступен', style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+        const Divider(), Text('История за 30 дней', style: Theme.of(ctx).textTheme.titleMedium),
+        if (historyError != null) Text(historyError!),
+        if (history.isEmpty && historyError == null) const Text('История пока недоступна.'),
+        ...history.take(30).map((e) {
+          final values = Map<String, dynamic>.from(e.value as Map? ?? {});
+          return ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(e.key), trailing: Text(values[to]?.toString() ?? values.values.firstOrNull?.toString() ?? '—'));
+        }),
+        SizedBox(width: double.infinity, child: OutlinedButton.icon(onPressed: () async { await _loadRates(); if (ctx.mounted) Navigator.pop(ctx); }, icon: const Icon(Icons.refresh), label: const Text('Обновить курсы'))),
+      ]))));
+    }));
+    amount.dispose();
+  }
+
+  String _currencyName(String code) => const {
+    'EUR': 'Евро', 'USD': 'Доллар США', 'GBP': 'Фунт стерлингов', 'CNY': 'Китайский юань',
+    'RUB': 'Российский рубль', 'CHF': 'Швейцарский франк', 'JPY': 'Японская иена',
+    'CAD': 'Канадский доллар', 'AUD': 'Австралийский доллар',
+  }[code] ?? code;
+
   Future<void> _editText({required String title, required String hint, required Future<void> Function(String) onSave, String initial = ''}) async {
     final controller = TextEditingController(text: initial);
     await showDialog<void>(context: context, builder: (context) => AlertDialog(
@@ -700,7 +762,7 @@ ${rates.entries.map((e) => '${e.key}: ${e.value}').join('   ·   ')}';
           const SizedBox(height: 20),
           _sectionCard(context, title: 'Погода', icon: Icons.cloud_outlined, trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(onPressed: _loadWeather, icon: const Icon(Icons.refresh)), IconButton(onPressed: _showWeatherDetails, icon: const Icon(Icons.open_in_new))]), child: _weatherBusy && _weatherText == null ? const LinearProgressIndicator() : Text(_weatherText ?? _weatherError ?? 'Загружаем прогноз…', style: theme.textTheme.bodyMedium?.copyWith(height: 1.6))),
           const SizedBox(height: 12),
-          _sectionCard(context, title: 'Курсы валют', icon: Icons.currency_exchange, trailing: IconButton(onPressed: _loadRates, icon: const Icon(Icons.refresh)), child: _ratesBusy && _ratesText == null ? const LinearProgressIndicator() : Text(_ratesText ?? _ratesError ?? 'Загружаем курсы…', style: theme.textTheme.bodyMedium?.copyWith(height: 1.6))),
+          _sectionCard(context, title: 'Курсы валют', icon: Icons.currency_exchange, trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(onPressed: _loadRates, icon: const Icon(Icons.refresh)), IconButton(onPressed: _showCurrencyDetails, icon: const Icon(Icons.open_in_new))]), child: _ratesBusy && _ratesText == null ? const LinearProgressIndicator() : Text(_ratesText ?? _ratesError ?? 'Загружаем курсы…', style: theme.textTheme.bodyMedium?.copyWith(height: 1.6))),
           const SizedBox(height: 12),
           _sectionCard(context, title: 'Шаги', icon: Icons.directions_walk, trailing: IconButton(onPressed: _showStepDetails, icon: const Icon(Icons.open_in_new)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(NumberFormat.decimalPattern('ru').format(_stepsToday()), style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
