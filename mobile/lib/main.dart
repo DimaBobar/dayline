@@ -743,6 +743,11 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
       if (!_healthReady) { _stepStatus = 'Датчик подключён · синхронизируем историю'; if (mounted) setState(() {}); }
       return;
     }
+    if (sensorSteps < _sensorBaseline) {
+      _sensorBaseline = sensorSteps;
+      widget.data['sensorBaseline'] = {'day': today, 'steps': sensorSteps};
+      await widget.save();
+    }
     final sensorToday = (sensorSteps - _sensorBaseline).clamp(0, 1000000);
     final current = _stepsToday();
     if (sensorToday > current) {
