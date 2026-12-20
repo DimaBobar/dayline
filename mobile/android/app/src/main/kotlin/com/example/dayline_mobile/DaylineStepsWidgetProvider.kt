@@ -61,7 +61,11 @@ class DaylineStepsWidgetProvider : HomeWidgetProvider() {
 
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
         }
-        manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+        try {
+            manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+        } catch (_: SecurityException) {
+            // The widget still displays the last saved count until activity permission is granted.
+        }
     }
 
     private fun render(
