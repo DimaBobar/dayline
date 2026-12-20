@@ -570,7 +570,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
         OutlinedButton.icon(onPressed: _importData, icon: const Icon(Icons.file_open), label: const Text('Импортировать JSON'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48))),
         TextButton.icon(onPressed: _clearData, icon: const Icon(Icons.delete_outline), label: const Text('Сбросить все данные'), style: TextButton.styleFrom(foregroundColor: Colors.red)),
       ])),
-    )));
+    ))));
   }
 
   Future<void> _exportData() async {
@@ -872,6 +872,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
     final completedHabits = habits.where((h) => (h['history'] as Map?)?[_dayKey()] == true).length;
     final moodsList = <(String, String, String)>[('awful','😞','Ужасно'),('bad','😕','Плохо'),('low','🙁','Не очень'),('okay','😐','Нормально'),('good','🙂','Хорошо'),('great','😄','Отлично'),('amazing','🤩','Великолепно')];
     final moodRecords = moods.entries.where((e) => e.value is Map && (e.value as Map)['mood'] != null).toList()..sort((a,b) => b.key.compareTo(a.key));
+    final todaysEvents = events.where((e) => e['date'] == _dayKey()).toList()..sort((a, b) => (a['time'] ?? '').toString().compareTo((b['time'] ?? '').toString()));
     return Scaffold(
       appBar: AppBar(
         title: const Row(children: [Icon(Icons.wb_sunny_outlined, size: 23), SizedBox(width: 9), Text('DAYLINE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2))]),
@@ -909,7 +910,7 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
             Row(children: [Expanded(child: Text('${tasks.length} задач', style: theme.textTheme.bodySmall)), Text('$completed / ${tasks.length} выполнено', style: theme.textTheme.bodySmall)]),
             if (tasks.isEmpty) const Padding(padding: EdgeInsets.all(14), child: Text('Пока нет задач. Добавьте первую — и начните с неё.')),
             ...tasks.map((t) => CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero, value: t['done'] == true, title: Text(t['text'].toString(), style: TextStyle(decoration: t['done'] == true ? TextDecoration.lineThrough : null)), onChanged: (v) => _toggleTask(t['id'].toString(), v ?? false), secondary: IconButton(onPressed: () => _deleteFrom('tasks', t['id'].toString()), icon: const Icon(Icons.close, size: 19)))),
-            Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _addTask, icon: const Icon(Icons.add), label: const Text('Добавить задачу')),
+            Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _addTask, icon: const Icon(Icons.add), label: const Text('Добавить задачу'))),
           ])),
           const SizedBox(height: 12),
           _sectionCard(context, title: 'Привычки', icon: Icons.auto_awesome, trailing: Text('$completedHabits / ${habits.length}'), child: Column(children: habits.map((h) {
@@ -923,7 +924,6 @@ class _DashboardPageState extends State<DashboardPage> with WidgetsBindingObserv
           })),
           const SizedBox(height: 12),
           _sectionCard(context, title: 'События', icon: Icons.event_note, trailing: IconButton(onPressed: _addEvent, icon: const Icon(Icons.add)), child: Column(children: [
-            final todaysEvents = events.where((e) => e['date'] == _dayKey()).toList()..sort((a,b) => (a['time'] ?? '').toString().compareTo((b['time'] ?? '').toString()));
             if (todaysEvents.isEmpty) const Padding(padding: EdgeInsets.all(8), child: Text('На сегодня событий нет. Добавьте встречу или напоминание.')),
             ...todaysEvents.map((e) => ListTile(contentPadding: EdgeInsets.zero, leading: Text((e['time'] ?? '—').toString(), style: theme.textTheme.labelLarge), title: Text(e['name'].toString()), subtitle: Text((e['place'] ?? 'Место не указано').toString()), trailing: IconButton(onPressed: () => _deleteFrom('events', e['id'].toString()), icon: const Icon(Icons.close)))),
           ])),
