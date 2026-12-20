@@ -32,14 +32,17 @@ class DaylineStepsWidgetProvider : HomeWidgetProvider() {
         val sensor = manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) ?: return
         val baselineDay = widgetData.getString("dayline_sensor_baseline_day", "")
         val baseline = widgetData.getInt("dayline_sensor_baseline", -1)
+        val baselineSteps = widgetData.getInt("dayline_sensor_base_steps", 0)
         val needsNewBaseline = baselineDay != today || baseline < 0
 
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 val total = event.values.firstOrNull()?.toInt() ?: return
                 val currentBaseline = widgetData.getInt("dayline_sensor_baseline", total)
-                val safeBaseline = if (needsNewBaseline || total < currentBaseline) total else currentBaseline
-                val sensorSteps = (total - safeBaseline).coerceAtLeast(0)
+                val resetBaseline = needsNewBaseline || total < currentBaseline
+                val safeBaseline = if (resetBaseline) total else currentBaseline
+                val safeBaseSteps = if (resetBaseline) current else widgetData.getInt("dayline_sensor_base_steps", baselineSteps)
+                val sensorSteps = (safeBaseSteps + total - safeBaseline).coerceAtLeast(0)
                 val current = if (widgetData.getString("dayline_steps_date", "") == today) {
                     widgetData.getInt("dayline_steps_today", 0)
                 } else 0
@@ -48,6 +51,7 @@ class DaylineStepsWidgetProvider : HomeWidgetProvider() {
                     .putString("dayline_steps_date", today)
                     .putInt("dayline_steps_today", combined)
                     .putInt("dayline_sensor_baseline", safeBaseline)
+                    .putInt("dayline_sensor_base_steps", safeBaseSteps)
                     .putString("dayline_sensor_baseline_day", today)
                     .putString("dayline_steps_updated", Date().toString())
                     .apply()
