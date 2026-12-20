@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: 22
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -48,12 +48,21 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Print toolchain versions
+      - name: Cache Pub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('mobile/pubspec.yaml', 'mobile/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
+      - name: Print toolchain versions and Flutter diagnostics
         run: |
           node -v
           java -version
           flutter --version
           dart --version
+          flutter doctor -v
 
       - name: Preserve app files before platform scaffolding
         run: |
@@ -74,7 +83,27 @@ jobs:
         run: python tooling/configure_android_widget.py
 
       - name: Resolve Flutter dependencies
-        run: flutter pub get
+        run: |
+          set -o pipefail
+          flutter pub get --verbose 2>&1 | tee /tmp/dayline-pub-get.log
+
+      - name: Diagnose dependency resolution failure
+        if: failure()
+        run: |
+          echo "===== Last 100 lines of flutter pub get log ====="
+          if [ -f /tmp/dayline-pub-get.log ]; then
+            tail -n 100 /tmp/dayline-pub-get.log
+          else
+            echo "No pub-get log file was created."
+          fi
+          echo "===== pubspec.yaml ====="
+          cat pubspec.yaml
+          echo "===== pubspec.lock (if present) ====="
+          if [ -f pubspec.lock ]; then
+            tail -n 100 pubspec.lock
+          else
+            echo "pubspec.lock does not exist."
+          fi
 
       - name: Analyze Dart
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
@@ -122,7 +151,15 @@ jobs:
           sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
           xcode-select -p
 
-      - name: Print toolchain versions
+      - name: Cache Pub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('mobile/pubspec.yaml', 'mobile/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
+      - name: Print toolchain versions and Flutter diagnostics
         run: |
           node -v
           xcodebuild -version
@@ -131,6 +168,7 @@ jobs:
           pod --version
           flutter --version
           dart --version
+          flutter doctor -v
 
       - name: Cache CocoaPods
         uses: actions/cache@v4
@@ -175,7 +213,27 @@ jobs:
         run: ruby tooling/configure_ios_widget.rb
 
       - name: Resolve Flutter dependencies
-        run: flutter pub get
+        run: |
+          set -o pipefail
+          flutter pub get --verbose 2>&1 | tee /tmp/dayline-pub-get.log
+
+      - name: Diagnose dependency resolution failure
+        if: failure()
+        run: |
+          echo "===== Last 100 lines of flutter pub get log ====="
+          if [ -f /tmp/dayline-pub-get.log ]; then
+            tail -n 100 /tmp/dayline-pub-get.log
+          else
+            echo "No pub-get log file was created."
+          fi
+          echo "===== pubspec.yaml ====="
+          cat pubspec.yaml
+          echo "===== pubspec.lock (if present) ====="
+          if [ -f pubspec.lock ]; then
+            tail -n 100 pubspec.lock
+          else
+            echo "pubspec.lock does not exist."
+          fi
 
       - name: Analyze Dart
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
