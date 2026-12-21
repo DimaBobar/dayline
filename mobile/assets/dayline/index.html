@@ -1085,7 +1085,7 @@ function setPage(page){
   }else if(!settings && settingsModal?.classList.contains('open')){
     settingsModal.classList.remove('open');
     settingsModal.setAttribute('aria-hidden','true');
-    document.body.style.overflow='';
+    if(!document.querySelector('.ios-modal-backdrop.open')&&!document.querySelector('.weather-modal-backdrop.open'))document.body.style.overflow='';
   }
   if(!settings)window.daylineActivePage=page;
   main.hidden=isFeature;
