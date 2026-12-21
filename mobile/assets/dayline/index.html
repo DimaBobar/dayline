@@ -331,6 +331,7 @@ body.liquid-glass .card:before{background:linear-gradient(135deg,rgba(255,255,25
 @media(prefers-reduced-motion:reduce){.mood-face,.mood-option{transition:none!important}}
 </style>
 
+<link rel="stylesheet" href="habits.css">
 </head>
 <body>
 <!-- [Dayline change 1,2] Общие SVG-определения: фильтр преломления «жидкого стекла» и градиенты иконок погоды -->
@@ -744,6 +745,37 @@ img.mood-face{transition:transform .24s cubic-bezier(.2,.8,.2,1),filter .24s eas
 @media(hover:hover){.card:hover{transform:none!important;box-shadow:var(--shadow)!important}.mood-option:hover{transform:none!important;animation:none!important;filter:none!important}}
 .card:active,.habit-row:active,button:hover,button:active,.primary:active,.secondary:active,.icon-btn:active{transform:none!important}
 </style>
+
+<nav id="daylineBottomNav" aria-label="Основная навигация">
+<button type="button" data-dl-page="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Главная</span></button>
+<button type="button" data-dl-page="habits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11M9 12h11M9 19h11"/><path d="m3 5 1.5 1.5L7 4M3 12l1.5 1.5L7 11M3 19l1.5 1.5L7 18"/></svg><span>Привычки</span></button>
+<button type="button" data-dl-page="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-5 3 2 5-7"/></svg><span>Статистика</span></button>
+</nav>
+<section id="daylineFeaturePage" hidden>
+<section id="daylineHabitsPage" hidden>
+<header class="dl-page-head"><div><div class="eyebrow">МАЛЕНЬКИЕ ШАГИ · БОЛЬШОЙ ПРОГРЕСС</div><h1>Привычки</h1><p id="dlHabitsSubtitle">Твой день складывается из действий.</p></div><button type="button" class="primary" id="dlAddHabit">＋ Добавить</button></header>
+<div class="dl-summary"><div class="dl-panel"><div class="dl-panel-title">Прогресс на сегодня</div><div class="dl-big" id="dlTodayProgress">0 / 0</div><div class="dl-progress"><span id="dlTodayProgressBar" style="width:0%"></span></div><div class="dl-muted" id="dlTodayProgressText">Запланированные привычки</div></div><div class="dl-panel"><div class="dl-panel-title">Серия дня</div><div class="dl-big" id="dlDayStreak">0 дней</div><div class="dl-muted">Дни, когда выполнены все запланированные привычки</div></div></div>
+<div class="dl-filter-row" role="group" aria-label="Фильтр привычек"><button type="button" data-dl-filter="today" aria-pressed="true">На сегодня</button><button type="button" data-dl-filter="all" aria-pressed="false">Все</button><button type="button" data-dl-filter="archived" aria-pressed="false">Архив</button></div><div class="dl-habit-list" id="dlHabitsList"></div>
+<div class="dl-section-heading"><h2>Как работает прогресс</h2></div><div class="dl-panel"><div class="dl-muted">У измеримых привычек можно записывать несколько значений в течение дня. Они суммируются до цели. Существующие отметки и даты сохраняются; новая статистика строится на них без сброса истории.</div></div>
+</section>
+<section id="daylineStatsPage" hidden>
+<header class="dl-page-head"><div><div class="eyebrow">ТВОЙ ПРОГРЕСС · БЕЗ ДОГАДОК</div><h1>Статистика</h1><p>История привычек и динамика выполнения.</p></div></header>
+<div class="dl-section-heading"><h2>Обзор</h2><div class="dl-periods" role="group" aria-label="Период статистики"><button type="button" data-dl-period="7" aria-pressed="true">7 дн.</button><button type="button" data-dl-period="30" aria-pressed="false">30 дн.</button><button type="button" data-dl-period="90" aria-pressed="false">90 дн.</button></div></div>
+<div class="dl-stats-grid" id="dlStatsSummary"></div><div class="dl-panel" style="margin-top:12px"><div class="dl-panel-title">Выполнение по дням</div><div id="dlStatsChart" class="dl-chart"></div><div class="dl-muted" id="dlStatsChartCaption" style="margin-top:8px"></div></div>
+<div class="dl-section-heading"><h2>Календарь активности</h2></div><div class="dl-panel"><div class="dl-calendar" id="dlStatsCalendar"></div><div class="dl-muted" style="margin-top:10px">Зелёный — все запланированные привычки выполнены, синий — часть выполнена.</div></div>
+<div class="dl-section-heading"><h2>Стабильность привычек</h2></div><div class="dl-panel"><div class="dl-ranking" id="dlStatsRanking"></div></div><div class="dl-section-heading"><h2>Личные рекорды</h2></div><div class="dl-stats-grid" id="dlStatsRecords"></div>
+</section></section>
+<div class="modal-backdrop" id="dlHabitEditorBackdrop" role="dialog" aria-modal="true" aria-labelledby="dlHabitEditorTitle"><div class="modal" style="max-height:90dvh;overflow:auto;width:min(520px,100%)"><h2 id="dlHabitEditorTitle">Новая привычка</h2><form id="dlHabitEditorForm" class="modal-form"><div class="dl-form-grid">
+<div class="field full"><label for="dlHabitName">Название</label><input class="input" id="dlHabitName" maxlength="80" required placeholder="Например, читать каждый день"></div>
+<div class="field"><label for="dlHabitEmoji">Иконка</label><input class="input" id="dlHabitEmoji" maxlength="8" value="✳"></div>
+<div class="field"><label for="dlHabitType">Тип цели</label><select class="select" id="dlHabitType"><option value="check">Отметка</option><option value="quantity">Количество</option><option value="duration">Время</option><option value="count">Повторения</option></select></div>
+<div class="field"><label for="dlHabitTarget">Цель за день</label><input class="input" id="dlHabitTarget" type="number" min="0.01" max="1000000" step="any" value="1" required></div>
+<div class="field"><label for="dlHabitUnit">Единица измерения</label><input class="input" id="dlHabitUnit" maxlength="24" value="раз" placeholder="мл, мин, страниц"></div>
+<div class="field full"><label>Расписание</label><div class="dl-days-input"><label><input type="checkbox" name="dlHabitDay" value="0" checked>Пн</label><label><input type="checkbox" name="dlHabitDay" value="1" checked>Вт</label><label><input type="checkbox" name="dlHabitDay" value="2" checked>Ср</label><label><input type="checkbox" name="dlHabitDay" value="3" checked>Чт</label><label><input type="checkbox" name="dlHabitDay" value="4" checked>Пт</label><label><input type="checkbox" name="dlHabitDay" value="5" checked>Сб</label><label><input type="checkbox" name="dlHabitDay" value="6" checked>Вс</label></div></div>
+<div class="field full"><label for="dlHabitNote">Описание (необязательно)</label><input class="input" id="dlHabitNote" maxlength="180" placeholder="Зачем эта привычка?"></div></div><div class="modal-actions"><button type="button" class="secondary" id="dlHabitEditorCancel">Отмена</button><button type="submit" class="primary">Сохранить</button></div><div class="notice" id="dlHabitEditorNotice">Существующая история выполнения будет сохранена при редактировании.</div></form></div></div>
+<div class="modal-backdrop" id="dlHabitLogBackdrop" role="dialog" aria-modal="true" aria-labelledby="dlHabitLogTitle"><div class="modal" style="width:min(440px,100%)"><h2 id="dlHabitLogTitle">Добавить значение</h2><form id="dlHabitLogForm" class="modal-form"><div class="field"><label id="dlHabitLogLabel" for="dlHabitLogValue">Значение</label><input class="input" id="dlHabitLogValue" type="number" min="0.01" max="1000000" step="any" required></div><div class="field"><label for="dlHabitLogNote">Заметка (необязательно)</label><input class="input" id="dlHabitLogNote" maxlength="120" placeholder="Например, утренняя прогулка"></div><div class="modal-actions"><button type="button" class="secondary" id="dlHabitLogCancel">Отмена</button><button type="submit" class="primary">Добавить запись</button></div></form></div></div>
+<script src="habits.js"></script>
+
 </body>
 </html>
 
