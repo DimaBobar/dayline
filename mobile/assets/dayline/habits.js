@@ -61,6 +61,7 @@ var MOOD_KEY='dayline.moodHistory.v1',selectedMood=0;
 function readMoodHistory(){try{var v=JSON.parse(localStorage.getItem(MOOD_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(_){return {}}}
 function renderMoodHistory(){
  var data=readMoodHistory(),today=dateKey(),entry=data[today];
+ if(entry&&Number(entry.score)>=1&&Number(entry.score)<=5)selectedMood=Number(entry.score);
  $('dlMoodTodayLabel').textContent=entry?'Отметка за сегодня сохранена':'Сегодня';
  document.querySelectorAll('[data-mood]').forEach(function(b){var active=Number(b.dataset.mood)===selectedMood;b.setAttribute('aria-pressed',String(active))});
  $('dlMoodNote').value=entry&&entry.note||'';
