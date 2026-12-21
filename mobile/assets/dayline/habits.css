@@ -49,3 +49,6 @@ body[data-page="habits"] .hero,body[data-page="habits"] main.grid,body[data-page
 .dl-task-row .task-delete{font-size:20px;flex:0 0 28px;width:28px;height:30px;border-radius:9px;}
 @media(max-width:600px){#daylineBottomNav{bottom:calc(8px + env(safe-area-inset-bottom));width:calc(100% - 16px);padding:6px}.dl-task-datebar{gap:7px}.dl-task-date-input{max-width:185px}}
 @media(prefers-reduced-motion:reduce){.dl-task-row,.dl-task-checkmark,.dl-task-text{transition:none!important;animation:none!important}}
+
+@keyframes dlTaskComplete{0%{transform:scale(.97)}45%{transform:scale(1.015)}100%{transform:scale(1)}}
+.dl-task-row.just-done{animation:dlTaskComplete .28s ease;}
