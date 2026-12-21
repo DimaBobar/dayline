@@ -56,7 +56,7 @@ function renderStats(){var days=activePeriod,dates=Array.from({length:days},func
  var totalValues=habits.reduce(function(s,h){return s+Object.keys(h.values||{}).reduce(function(t,d){return t+(h.values[d]||[]).reduce(function(v,x){return v+(Number(x.value)||0)},0)},0)},0);$('dlStatsRecords').innerHTML='<div class="dl-panel"><div class="dl-stat-number">'+fmtNum(totalValues)+'</div><div class="dl-stat-label">Сумма записанных значений</div></div><div class="dl-panel"><div class="dl-stat-number">'+current+' дней</div><div class="dl-stat-label">Текущая серия полных дней</div></div>';
 }
 
-function renderHealthDashboard(){
+window.daylineRefreshHealthUI=renderHealthDashboard;function renderHealthDashboard(){
  var snap=window.daylineGetActivitySnapshot?window.daylineGetActivitySnapshot():null,count=snap?Number(snap.steps)||0:0,goal=snap?Math.max(1,Number(snap.goal)||10000):10000,pct=Math.min(100,Math.round(count/goal*100));
  var set=function(id,value){var el=$(id);if(el)el.textContent=value};
  set('dlHomeActivitySteps',fmtNum(count));set('dlHomeActivityPercent',pct+'%');set('dlHomeActivityGoal','из '+fmtNum(goal)+' шагов');set('dlHomeActivityDistance',snap?snap.distance:'Дистанция недоступна');
