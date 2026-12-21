@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - "feature/**"
+      - "baseline/**"
     paths:
       - "mobile/**"
       - ".github/workflows/dayline-mobile-ci.yml"
