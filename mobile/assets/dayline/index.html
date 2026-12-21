@@ -1061,6 +1061,7 @@ main.grid > .card{
 #daylineBottomNav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px 4px;border:0;border-radius:14px;background:transparent;color:var(--muted);font-size:10px;font-weight:650}
 #daylineBottomNav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #daylineBottomNav button[aria-current="page"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
+main.grid[hidden]{display:none!important}
 #daylineFeaturePage{width:min(1120px,100%);margin:0 auto;padding:18px 16px calc(100px + env(safe-area-inset-bottom))}
 #daylineFeaturePage[hidden],#daylineFeaturePage>[hidden]{display:none!important}
 body.dayline-feature-open{padding-bottom:0}
@@ -1092,7 +1093,7 @@ function setPage(page){
   }else if(!document.querySelector('.ios-modal-backdrop.open,.modal-backdrop.open')){
     document.body.style.overflow='';
   }
-  window.scrollTo({top:0,behavior:'instant'});
+  window.scrollTo({top:0,behavior:'auto'});
   window.dispatchEvent(new CustomEvent('dayline:pagechange',{detail:{page}}));
 }
 nav.addEventListener('click',event=>{
