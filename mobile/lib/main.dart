@@ -32,7 +32,7 @@ class _DaylineAppState extends State<DaylineApp> {
     super.initState();
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFF101513))
+      ..setBackgroundColor(const Color(0x00000000))
       ..setNavigationDelegate(NavigationDelegate(
         onPageStarted: (_) => setState(() { _loading = true; _error = null; }),
         onPageFinished: (_) => setState(() => _loading = false),
@@ -136,7 +136,7 @@ class _DaylineAppState extends State<DaylineApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF101513),
+        scaffoldBackgroundColor: Colors.transparent,
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFFB9F36A),
           brightness: Brightness.dark,
