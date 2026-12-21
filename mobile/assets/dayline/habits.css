@@ -133,3 +133,34 @@ body[data-theme="light"] .dl-health-status{color:#9a5c1a}
  .dl-health-metric-grid>.dl-panel{transition:transform .22s ease,border-color .22s ease}
  .dl-health-metric-grid>.dl-panel:active{transform:scale(.985)}
 }
+
+/* Native-inspired glass surfaces: blur the content behind translucent cards inside WKWebView. */
+.dl-panel,.dl-health-overview,.dl-health-tabs,.dl-mood-entry{
+ -webkit-backdrop-filter:blur(24px) saturate(175%);
+ backdrop-filter:blur(24px) saturate(175%);
+ background-color:rgba(31,39,58,.58);
+ border:1px solid rgba(255,255,255,.13);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 12px 34px rgba(0,0,0,.16);
+}
+.dl-health-tabs{background:rgba(40,52,78,.48)}
+.dl-mood-entry{background:radial-gradient(ellipse at 10% 0%,rgba(255,116,169,.15),transparent 55%),rgba(31,39,58,.62)}
+.dl-mood-choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:16px 0 20px}
+.dl-mood-choices button{display:grid;justify-items:center;gap:6px;min-width:0;padding:11px 3px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(255,255,255,.045);color:var(--text);transition:transform .2s,border-color .2s,background .2s}
+.dl-mood-choices button span{font-size:27px;filter:saturate(1.2)}
+.dl-mood-choices button small{font-size:9px;color:var(--muted)}
+.dl-mood-choices button[aria-pressed="true"]{background:linear-gradient(145deg,rgba(255,111,174,.22),rgba(155,123,255,.2));border-color:rgba(255,143,194,.58);box-shadow:0 0 20px rgba(255,111,174,.12);transform:translateY(-2px)}
+.dl-mood-note-label{display:block;font-size:12px;font-weight:650;margin:10px 0 7px}
+#dlMoodNote{width:100%;resize:vertical;min-height:78px;padding:12px 13px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.15);color:var(--text);font:inherit}
+.dl-mood-save{width:100%;margin:12px 0 8px}
+.dl-mood-history{display:grid;gap:0}
+.dl-mood-day{display:grid;grid-template-columns:1fr 38px 90px;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.dl-mood-day:last-child{border-bottom:0}
+.dl-mood-day>span{font-size:13px;font-weight:650;text-transform:capitalize}
+.dl-mood-day>span small{color:var(--muted);font-weight:400;margin-left:5px}
+.dl-mood-day strong{text-align:center;font-size:22px}
+.dl-mood-day em{text-align:right;font-size:11px;color:var(--muted);font-style:normal}
+.dl-mood-empty{color:var(--muted)}
+body[data-theme="light"] .dl-panel,body[data-theme="light"] .dl-health-overview,body[data-theme="light"] .dl-health-tabs,body[data-theme="light"] .dl-mood-entry{background-color:rgba(245,248,255,.62);border-color:rgba(80,110,165,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 10px 28px rgba(45,70,120,.08)}
+body[data-theme="light"] #dlMoodNote{background:rgba(255,255,255,.55);border-color:rgba(80,110,165,.2);color:#18243a}
+@media(max-width:390px){.dl-mood-choices{gap:4px}.dl-mood-choices button span{font-size:23px}.dl-mood-choices button small{font-size:8px}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.dl-panel,.dl-health-overview,.dl-health-tabs,.dl-mood-entry{background-color:rgba(31,39,58,.94)}}
