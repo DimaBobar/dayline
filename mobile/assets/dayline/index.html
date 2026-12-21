@@ -1054,3 +1054,62 @@ main.grid > .card{
 
 <!-- Load after the core page scripts: habits.js depends on KEYS, habits, write() and uid(). -->
 <script src="habits.js"></script>
+
+
+<style id="dayline-bottom-navigation-fix">
+#daylineBottomNav{position:fixed;z-index:40;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;justify-content:space-around;gap:4px;width:min(560px,calc(100% - 24px));padding:8px 10px;border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb,var(--panel) 82%,transparent);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);box-shadow:0 12px 38px rgba(0,0,0,.22)}
+#daylineBottomNav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px 4px;border:0;border-radius:14px;background:transparent;color:var(--muted);font-size:10px;font-weight:650}
+#daylineBottomNav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#daylineBottomNav button[aria-current="page"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
+#daylineFeaturePage{width:min(1120px,100%);margin:0 auto;padding:18px 16px calc(100px + env(safe-area-inset-bottom))}
+#daylineFeaturePage[hidden],#daylineFeaturePage>[hidden]{display:none!important}
+body.dayline-feature-open{padding-bottom:0}
+@media(min-width:681px){#daylineBottomNav{bottom:18px}}
+</style>
+<script id="dayline-navigation-fix">
+(()=>{'use strict';
+const nav=document.getElementById('daylineBottomNav');
+const feature=document.getElementById('daylineFeaturePage');
+const habits=document.getElementById('daylineHabitsPage');
+const stats=document.getElementById('daylineStatsPage');
+const main=document.querySelector('main.grid');
+if(!nav||!feature||!main)return;
+function setPage(page){
+  const settings=page==='settings';
+  const isFeature=page==='habits'||page==='stats';
+  main.hidden=isFeature;
+  feature.hidden=!isFeature;
+  if(habits)habits.hidden=page!=='habits';
+  if(stats)stats.hidden=page!=='stats';
+  document.body.classList.toggle('dayline-feature-open',isFeature);
+  nav.querySelectorAll('[data-dl-page]').forEach(button=>{
+    if(button.dataset.dlPage===page)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+  if(settings){
+    const modal=document.getElementById('settingsModalBackdrop');
+    if(modal){modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden'}
+  }else if(!document.querySelector('.ios-modal-backdrop.open,.modal-backdrop.open')){
+    document.body.style.overflow='';
+  }
+  window.scrollTo({top:0,behavior:'instant'});
+  window.dispatchEvent(new CustomEvent('dayline:pagechange',{detail:{page}}));
+}
+nav.addEventListener('click',event=>{
+  const button=event.target.closest('[data-dl-page]');
+  if(!button||!nav.contains(button))return;
+  event.preventDefault();
+  setPage(button.dataset.dlPage);
+});
+document.querySelectorAll('[data-dl-stats-tab]').forEach(button=>{
+  button.addEventListener('click',()=>{
+    const tab=button.dataset.dlStatsTab;
+    document.querySelectorAll('[data-dl-stats-tab]').forEach(item=>item.setAttribute('aria-selected',String(item===button)));
+    document.querySelectorAll('[data-dl-stats-pane]').forEach(pane=>pane.hidden=pane.dataset.dlStatsPane!==tab);
+    const overview=stats?.querySelectorAll('.dl-section-heading, .dl-stats-grid, .dl-panel, .dl-calendar');
+    if(overview)overview.forEach(node=>{if(node.closest('[data-dl-stats-pane]'))return;node.hidden=tab!=='overview'});
+  });
+});
+setPage('home');
+})();
+</script>
