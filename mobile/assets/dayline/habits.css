@@ -52,3 +52,12 @@ body[data-page="habits"] .hero,body[data-page="habits"] main.grid,body[data-page
 
 @keyframes dlTaskComplete{0%{transform:scale(.97)}45%{transform:scale(1.015)}100%{transform:scale(1)}}
 .dl-task-row.just-done{animation:dlTaskComplete .28s ease;}
+
+/* Consistent page gutters: habits and stats align with the Home dashboard */
+#daylineFeaturePage{box-sizing:border-box;width:100%;padding:10px 20px 28px;}
+@media(max-width:680px){#daylineFeaturePage{padding:10px 13px 28px;}}
+/* Native-like transitions when changing the bottom tabs */
+#daylineBottomNav{z-index:60;}
+#daylineBottomNav button{transition:background .24s ease,color .24s ease,transform .24s cubic-bezier(.2,.8,.2,1);}
+#daylineBottomNav button:active{transform:scale(.92);}
+@media(prefers-reduced-motion:reduce){#daylineBottomNav button{transition:none!important}}
