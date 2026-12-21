@@ -783,7 +783,26 @@ img.mood-face{transition:transform .24s cubic-bezier(.2,.8,.2,1),filter .24s eas
 <section id="daylineStatsPage" hidden>
 <header class="dl-page-head"><div><div class="eyebrow">ТВОЙ ПРОГРЕСС · БЕЗ ДОГАДОК</div><h1>Статистика</h1><p>История привычек и динамика выполнения.</p></div></header>
 <div class="dl-health-tabs" role="tablist" aria-label="Категории статистики">
-<button type="button" data-dl-stats-tab="overview" role="tab" aria-selected="true">Обзор</button><button type="button" data-dl-stats-tab="activity" role="tab" aria-selected="false">Активность</button><button type="button" data-dl-stats-tab="health" role="tab" aria-selected="false">Здоровье</button><button type="button" data-dl-stats-tab="habits" role="tab" aria-selected="false">Привычки</button></div>
+<button type="button" data-dl-stats-tab="overview" role="tab" aria-selected="true">Обзор</button><button type="button" data-dl-stats-tab="activity" role="tab" aria-selected="false">Активность</button><button type="button" data-dl-stats-tab="health" role="tab" aria-selected="false">Здоровье</button><button type="button" data-dl-stats-tab="habits" role="tab" aria-selected="false">Привычки</button><button type="button" data-dl-stats-tab="mood" role="tab" aria-selected="false">Настроение</button></div>
+<section class="dl-health-pane dl-mood-pane" data-dl-stats-pane="mood" hidden>
+<div class="dl-section-heading"><h2>Как ты себя чувствуешь?</h2><span class="dl-muted" id="dlMoodTodayLabel">Сегодня</span></div>
+<div class="dl-panel dl-mood-entry">
+ <p class="dl-muted">Отметь настроение — запись сохранится в истории Dayline.</p>
+ <div class="dl-mood-choices" role="group" aria-label="Оценка настроения">
+  <button type="button" data-mood="1" aria-label="Очень плохо"><span>😞</span><small>Плохо</small></button>
+  <button type="button" data-mood="2" aria-label="Не очень"><span>🙁</span><small>Не очень</small></button>
+  <button type="button" data-mood="3" aria-label="Нормально"><span>😐</span><small>Нормально</small></button>
+  <button type="button" data-mood="4" aria-label="Хорошо"><span>🙂</span><small>Хорошо</small></button>
+  <button type="button" data-mood="5" aria-label="Отлично"><span>😄</span><small>Отлично</small></button>
+ </div>
+ <label class="dl-mood-note-label" for="dlMoodNote">Заметка о дне · необязательно</label>
+ <textarea id="dlMoodNote" rows="3" maxlength="500" placeholder="Что повлияло на твоё настроение?"></textarea>
+ <button type="button" class="primary dl-mood-save" id="dlMoodSave">Сохранить отметку</button>
+ <div class="dl-muted" id="dlMoodFeedback" aria-live="polite"></div>
+</div>
+<div class="dl-section-heading"><h2>История настроения</h2><span class="dl-muted">Последние 7 дней</span></div>
+<div class="dl-panel"><div id="dlMoodHistory" class="dl-mood-history"><div class="dl-muted">Пока нет записей.</div></div></div>
+</section>
 <section class="dl-health-pane" data-dl-stats-pane="activity" hidden>
 <div class="dl-section-heading"><h2>Движение</h2><span class="dl-muted">Сегодня</span></div>
 <div class="dl-health-metric-grid">
@@ -794,7 +813,7 @@ img.mood-face{transition:transform .24s cubic-bezier(.2,.8,.2,1),filter .24s eas
 <div class="dl-panel" style="margin-top:12px"><div class="dl-panel-title">Шаги за последние 7 дней</div><div id="dlActivityWeek" class="dl-activity-week"><div class="dl-muted">История появится после накопления данных шагомера.</div></div></div></section>
 <section class="dl-health-pane" data-dl-stats-pane="health" hidden>
 <div class="dl-section-heading"><h2>Показатели здоровья</h2><span class="dl-muted">Apple Health</span></div>
-<div class="dl-panel dl-health-connect"><div class="dl-health-connect-icon">♥</div><div><strong>Apple Health · HealthKit</strong><p>Dayline сможет читать выбранные вами данные из приложения «Здоровье» после подключения iOS-интеграции и выдачи разрешений. Сейчас интеграция ещё не активирована — показатели не считываются.</p></div><span class="dl-health-status">Интеграция в разработке</span></div>
+<div class="dl-panel dl-health-connect"><div class="dl-health-connect-icon">♥</div><div><strong>Apple Health · HealthKit</strong><p>Подключение потребует разрешения HealthKit в iOS. В текущей сборке AltStore entitlement удаляется, поэтому чтение данных пока недоступно. После настройки подписи здесь появится системный запрос доступа и синхронизация.</p></div><span class="dl-health-status">Ожидает настройки подписи iOS</span></div>
 <div class="dl-health-metric-grid">
 <article class="dl-panel"><span class="dl-health-metric-icon sleep">☾</span><div class="dl-stat-number">—</div><div class="dl-stat-label">Сон</div><small>Нет данных HealthKit</small></article>
 <article class="dl-panel"><span class="dl-health-metric-icon heart">♥</span><div class="dl-stat-number">—</div><div class="dl-stat-label">Пульс</div><small>Нет данных HealthKit</small></article>
