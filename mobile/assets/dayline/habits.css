@@ -164,3 +164,28 @@ body[data-theme="light"] .dl-panel,body[data-theme="light"] .dl-health-overview,
 body[data-theme="light"] #dlMoodNote{background:rgba(255,255,255,.55);border-color:rgba(80,110,165,.2);color:#18243a}
 @media(max-width:390px){.dl-mood-choices{gap:4px}.dl-mood-choices button span{font-size:23px}.dl-mood-choices button small{font-size:8px}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.dl-panel,.dl-health-overview,.dl-health-tabs,.dl-mood-entry{background-color:rgba(31,39,58,.94)}}
+
+
+/* iOS WebView glass pass: translucent surfaces let the layered page background show through. */
+.card,.modal,.hero-note,.date-pill,.icon-btn,.button{
+ -webkit-backdrop-filter:blur(30px) saturate(1.8);
+ backdrop-filter:blur(30px) saturate(1.8);
+}
+.card{
+ background:linear-gradient(145deg,rgba(42,45,56,.72),rgba(25,27,36,.66));
+ border-color:rgba(255,255,255,.12);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 14px 38px rgba(0,0,0,.2);
+}
+.dl-panel,.dl-habit-card{
+ background:linear-gradient(145deg,rgba(44,55,78,.58),rgba(26,30,45,.54));
+ border-color:rgba(177,196,255,.16);
+}
+.modal{background:rgba(30,32,42,.78)}
+.hero-note{background:rgba(34,40,55,.52)}
+#daylineBottomNav{background:rgba(24,28,40,.58);border-color:rgba(205,218,255,.2)}
+body[data-theme="light"] .card{background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(239,244,255,.62));border-color:rgba(92,118,170,.2)}
+body[data-theme="light"] .dl-panel,body[data-theme="light"] .dl-habit-card{background:linear-gradient(145deg,rgba(255,255,255,.66),rgba(239,244,255,.55))}
+body[data-theme="light"] .modal{background:rgba(248,250,255,.82)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .card,.modal,.hero-note,.dl-panel,.dl-habit-card{background:rgba(35,39,50,.96)}
+}
