@@ -61,4 +61,4 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){['dlHabitEd
 $('resetHabits').addEventListener('click',function(){setTimeout(function(){renderHabitsPage();renderStats()},0)});
 renderHabitsPage();renderStats();
 })();
-</script>
+
