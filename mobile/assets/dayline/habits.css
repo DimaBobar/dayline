@@ -78,3 +78,58 @@ body[data-page="habits"] .hero,body[data-page="habits"] main.grid,body[data-page
 .dl-health-metric-grid small{font-size:10px;color:var(--muted)}.dl-health-connect{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-bottom:12px}.dl-health-connect-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;color:#ff6b78;background:#ff6b781b;font-size:22px}.dl-health-connect p{margin:4px 0 0;color:var(--muted);font-size:12px}.dl-health-status{grid-column:2;font-size:10px;color:var(--muted)}
 .dl-activity-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;min-height:124px;align-items:end}.dl-activity-day{display:grid;gap:6px;text-align:center;min-width:0}.dl-activity-bar{height:82px;display:flex;align-items:end;border-radius:8px;background:var(--panel2);overflow:hidden}.dl-activity-bar span{display:block;width:100%;border-radius:8px;background:linear-gradient(180deg,#d4ff91,#8ecb42);transition:height .35s ease}.dl-activity-day strong{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dl-activity-day small{font-size:10px;color:var(--muted)}
 @media(max-width:420px){.dl-health-overview-main{gap:14px}.dl-health-ring{width:96px;height:96px;flex-basis:96px}.dl-health-ring strong{font-size:22px}.dl-health-tabs button{font-size:10px;padding:9px 2px}}
+
+
+/* DAYLINE vivid iOS palette — saturated accents, restrained glass */
+:root{
+ --dl-blue:#39a7ff;--dl-cyan:#54e2ff;--dl-violet:#9b7bff;
+ --dl-pink:#ff6fae;--dl-orange:#ffad55;--dl-lime:#b9f36a;
+}
+.dl-health-overview{
+ border:1px solid rgba(112,164,255,.28)!important;
+ background:
+  radial-gradient(ellipse at 92% 8%,rgba(155,123,255,.22),transparent 42%),
+  radial-gradient(ellipse at 8% 100%,rgba(57,167,255,.17),transparent 48%),
+  linear-gradient(135deg,rgba(18,34,58,.96),rgba(30,25,53,.92))!important;
+ box-shadow:0 12px 36px rgba(30,90,190,.13),inset 0 1px rgba(255,255,255,.09)!important;
+}
+.dl-health-ring{
+ background:conic-gradient(from -90deg,#4de1ff 0%,#6e9cff 42%,#a77cff 72%,#b9f36a var(--dl-ring-progress),rgba(255,255,255,.11) 0)!important;
+ box-shadow:0 0 26px rgba(86,151,255,.22),inset 0 0 0 1px rgba(255,255,255,.13);
+}
+.dl-health-ring:before{background:linear-gradient(145deg,#17263b,#201d38)!important}
+.dl-health-overview-value strong{background:linear-gradient(100deg,#fff 5%,#9ee8ff 55%,#c6adff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dl-health-tabs{background:linear-gradient(110deg,rgba(55,111,190,.16),rgba(142,94,205,.17));border:1px solid rgba(139,166,255,.13)}
+.dl-health-tabs button[aria-selected="true"]{background:linear-gradient(135deg,rgba(55,155,255,.28),rgba(145,105,255,.25));color:#fff;box-shadow:inset 0 0 0 1px rgba(135,175,255,.25),0 4px 14px rgba(66,110,220,.14)}
+.dl-health-metric-grid>.dl-panel{overflow:hidden;background:linear-gradient(145deg,rgba(35,47,70,.88),rgba(27,30,48,.94));border-color:rgba(151,173,225,.16)}
+.dl-health-metric-grid>.dl-panel:after{content:"";position:absolute;right:-28px;top:-35px;width:100px;height:100px;border-radius:50%;background:var(--metric-glow,rgba(70,160,255,.16));filter:blur(4px);pointer-events:none}
+.dl-health-metric-grid>.dl-panel:nth-child(1){--metric-glow:rgba(155,123,255,.25)}
+.dl-health-metric-grid>.dl-panel:nth-child(2){--metric-glow:rgba(255,91,125,.22)}
+.dl-health-metric-grid>.dl-panel:nth-child(3){--metric-glow:rgba(57,190,255,.22)}
+.dl-health-metric-grid>.dl-panel:nth-child(4){--metric-glow:rgba(185,243,106,.2)}
+.dl-health-metric-icon.sleep{background:rgba(155,123,255,.18);color:#bba5ff}
+.dl-health-metric-icon.heart{background:rgba(255,91,125,.17);color:#ff8297}
+.dl-health-metric-icon.breath{background:rgba(57,190,255,.17);color:#69dfff}
+.dl-health-metric-icon.mood{background:rgba(185,243,106,.17);color:#c6fa82}
+.dl-activity-bar{background:rgba(87,112,164,.18);border:1px solid rgba(132,165,235,.12)}
+.dl-activity-bar span{background:linear-gradient(180deg,#b8f58a 0%,#49d6c9 48%,#528dff 100%);box-shadow:0 0 14px rgba(78,180,255,.22)}
+.dl-health-connect{background:linear-gradient(120deg,rgba(255,91,125,.12),rgba(145,105,255,.12),rgba(57,167,255,.1));border-color:rgba(145,153,255,.24)}
+.dl-health-connect-icon{background:linear-gradient(145deg,rgba(255,91,125,.22),rgba(255,126,164,.12));box-shadow:0 0 22px rgba(255,91,125,.12)}
+.dl-health-status{color:#ffca86;font-weight:650}
+.dl-progress span,.dl-rank-track span{background:linear-gradient(90deg,#39a7ff,#8e83ff,#b9f36a)}
+.dl-chart-bar{background:linear-gradient(180deg,#9b7bff,#39a7ff,#54e2ff)}
+.dl-stat-number{background:linear-gradient(100deg,var(--text),#7fcaff 85%);-webkit-background-clip:text;background-clip:text;color:transparent}
+body[data-theme="light"] .dl-health-overview{background:radial-gradient(ellipse at 92% 8%,rgba(155,123,255,.16),transparent 42%),radial-gradient(ellipse at 8% 100%,rgba(57,167,255,.13),transparent 48%),linear-gradient(135deg,#f4f8ff,#f7f2ff)!important;border-color:rgba(100,135,210,.2)!important}
+body[data-theme="light"] .dl-health-ring:before{background:#f5f7ff!important}
+body[data-theme="light"] .dl-health-overview-value strong{background:linear-gradient(100deg,#17243b,#347fd0 55%,#795bd2);-webkit-background-clip:text;background-clip:text;color:transparent}
+body[data-theme="light"] .dl-health-tabs{background:linear-gradient(110deg,rgba(55,111,190,.09),rgba(142,94,205,.09))}
+body[data-theme="light"] .dl-health-tabs button[aria-selected="true"]{background:linear-gradient(135deg,rgba(55,155,255,.15),rgba(145,105,255,.14));color:#243451}
+body[data-theme="light"] .dl-health-metric-grid>.dl-panel{background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(239,243,255,.94));border-color:rgba(100,125,180,.17)}
+body[data-theme="light"] .dl-health-connect{background:linear-gradient(120deg,rgba(255,91,125,.08),rgba(145,105,255,.08),rgba(57,167,255,.08))}
+body[data-theme="light"] .dl-health-status{color:#9a5c1a}
+@media(prefers-reduced-motion:no-preference){
+ .dl-health-ring{transition:filter .35s ease}
+ .dl-health-overview:hover .dl-health-ring{filter:drop-shadow(0 0 9px rgba(92,173,255,.35))}
+ .dl-health-metric-grid>.dl-panel{transition:transform .22s ease,border-color .22s ease}
+ .dl-health-metric-grid>.dl-panel:active{transform:scale(.985)}
+}
