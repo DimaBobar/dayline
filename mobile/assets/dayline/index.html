@@ -783,26 +783,7 @@ img.mood-face{transition:transform .24s cubic-bezier(.2,.8,.2,1),filter .24s eas
 <section id="daylineStatsPage" hidden>
 <header class="dl-page-head"><div><div class="eyebrow">ТВОЙ ПРОГРЕСС · БЕЗ ДОГАДОК</div><h1>Статистика</h1><p>История привычек и динамика выполнения.</p></div></header>
 <div class="dl-health-tabs" role="tablist" aria-label="Категории статистики">
-<button type="button" data-dl-stats-tab="overview" role="tab" aria-selected="true">Обзор</button><button type="button" data-dl-stats-tab="activity" role="tab" aria-selected="false">Активность</button><button type="button" data-dl-stats-tab="health" role="tab" aria-selected="false">Здоровье</button><button type="button" data-dl-stats-tab="habits" role="tab" aria-selected="false">Привычки</button><button type="button" data-dl-stats-tab="mood" role="tab" aria-selected="false">Настроение</button></div>
-<section class="dl-health-pane dl-mood-pane" data-dl-stats-pane="mood" hidden>
-<div class="dl-section-heading"><h2>Как ты себя чувствуешь?</h2><span class="dl-muted" id="dlMoodTodayLabel">Сегодня</span></div>
-<div class="dl-panel dl-mood-entry">
- <p class="dl-muted">Отметь настроение — запись сохранится в истории Dayline.</p>
- <div class="dl-mood-choices" role="group" aria-label="Оценка настроения">
-  <button type="button" data-mood="1" aria-label="Очень плохо"><span>😞</span><small>Плохо</small></button>
-  <button type="button" data-mood="2" aria-label="Не очень"><span>🙁</span><small>Не очень</small></button>
-  <button type="button" data-mood="3" aria-label="Нормально"><span>😐</span><small>Нормально</small></button>
-  <button type="button" data-mood="4" aria-label="Хорошо"><span>🙂</span><small>Хорошо</small></button>
-  <button type="button" data-mood="5" aria-label="Отлично"><span>😄</span><small>Отлично</small></button>
- </div>
- <label class="dl-mood-note-label" for="dlMoodNote">Заметка о дне · необязательно</label>
- <textarea id="dlMoodNote" rows="3" maxlength="500" placeholder="Что повлияло на твоё настроение?"></textarea>
- <button type="button" class="primary dl-mood-save" id="dlMoodSave">Сохранить отметку</button>
- <div class="dl-muted" id="dlMoodFeedback" aria-live="polite"></div>
-</div>
-<div class="dl-section-heading"><h2>История настроения</h2><span class="dl-muted">Последние 7 дней</span></div>
-<div class="dl-panel"><div id="dlMoodHistory" class="dl-mood-history"><div class="dl-muted">Пока нет записей.</div></div></div>
-</section>
+<button type="button" data-dl-stats-tab="overview" role="tab" aria-selected="true">Обзор</button><button type="button" data-dl-stats-tab="activity" role="tab" aria-selected="false">Активность</button><button type="button" data-dl-stats-tab="health" role="tab" aria-selected="false">Здоровье</button><button type="button" data-dl-stats-tab="habits" role="tab" aria-selected="false">Привычки</button></div>
 <section class="dl-health-pane" data-dl-stats-pane="activity" hidden>
 <div class="dl-section-heading"><h2>Движение</h2><span class="dl-muted">Сегодня</span></div>
 <div class="dl-health-metric-grid">
@@ -813,7 +794,7 @@ img.mood-face{transition:transform .24s cubic-bezier(.2,.8,.2,1),filter .24s eas
 <div class="dl-panel" style="margin-top:12px"><div class="dl-panel-title">Шаги за последние 7 дней</div><div id="dlActivityWeek" class="dl-activity-week"><div class="dl-muted">История появится после накопления данных шагомера.</div></div></div></section>
 <section class="dl-health-pane" data-dl-stats-pane="health" hidden>
 <div class="dl-section-heading"><h2>Показатели здоровья</h2><span class="dl-muted">Apple Health</span></div>
-<div class="dl-panel dl-health-connect"><div class="dl-health-connect-icon">♥</div><div><strong>Apple Health · HealthKit</strong><p>Подключение потребует разрешения HealthKit в iOS. В текущей сборке AltStore entitlement удаляется, поэтому чтение данных пока недоступно. После настройки подписи здесь появится системный запрос доступа и синхронизация.</p></div><span class="dl-health-status">Ожидает настройки подписи iOS</span></div>
+<div class="dl-panel dl-health-connect"><div class="dl-health-connect-icon">♥</div><div><strong>Apple Health · HealthKit</strong><p>Dayline сможет читать выбранные вами данные из приложения «Здоровье» после подключения iOS-интеграции и выдачи разрешений. Сейчас интеграция ещё не активирована — показатели не считываются.</p></div><span class="dl-health-status">Интеграция в разработке</span></div>
 <div class="dl-health-metric-grid">
 <article class="dl-panel"><span class="dl-health-metric-icon sleep">☾</span><div class="dl-stat-number">—</div><div class="dl-stat-label">Сон</div><small>Нет данных HealthKit</small></article>
 <article class="dl-panel"><span class="dl-health-metric-icon heart">♥</span><div class="dl-stat-number">—</div><div class="dl-stat-label">Пульс</div><small>Нет данных HealthKit</small></article>
@@ -833,7 +814,7 @@ img.mood-face{transition:transform .24s cubic-bezier(.2,.8,.2,1),filter .24s eas
 <div class="field full"><label>Расписание</label><div class="dl-days-input"><label><input type="checkbox" name="dlHabitDay" value="0" checked>Пн</label><label><input type="checkbox" name="dlHabitDay" value="1" checked>Вт</label><label><input type="checkbox" name="dlHabitDay" value="2" checked>Ср</label><label><input type="checkbox" name="dlHabitDay" value="3" checked>Чт</label><label><input type="checkbox" name="dlHabitDay" value="4" checked>Пт</label><label><input type="checkbox" name="dlHabitDay" value="5" checked>Сб</label><label><input type="checkbox" name="dlHabitDay" value="6" checked>Вс</label></div></div>
 <div class="field full"><label for="dlHabitNote">Описание (необязательно)</label><input class="input" id="dlHabitNote" maxlength="180" placeholder="Зачем эта привычка?"></div></div><div class="modal-actions"><button type="button" class="secondary" id="dlHabitEditorCancel">Отмена</button><button type="submit" class="primary">Сохранить</button></div><div class="notice" id="dlHabitEditorNotice">Существующая история выполнения будет сохранена при редактировании.</div></form></div></div>
 <div class="modal-backdrop" id="dlHabitLogBackdrop" role="dialog" aria-modal="true" aria-labelledby="dlHabitLogTitle"><div class="modal" style="width:min(440px,100%)"><h2 id="dlHabitLogTitle">Добавить значение</h2><form id="dlHabitLogForm" class="modal-form"><div class="field"><label id="dlHabitLogLabel" for="dlHabitLogValue">Значение</label><input class="input" id="dlHabitLogValue" type="number" min="0.01" max="1000000" step="any" required></div><div class="field"><label for="dlHabitLogNote">Заметка (необязательно)</label><input class="input" id="dlHabitLogNote" maxlength="120" placeholder="Например, утренняя прогулка"></div><div class="modal-actions"><button type="button" class="secondary" id="dlHabitLogCancel">Отмена</button><button type="submit" class="primary">Добавить запись</button></div></form></div></div>
-
+<script src="habits.js"></script>
 
 </body>
 </html>
@@ -1051,76 +1032,3 @@ main.grid > .card{
   }
 }
 </style>
-
-<!-- Load after the core page scripts: habits.js depends on KEYS, habits, write() and uid(). -->
-<script src="habits.js"></script>
-
-
-<style id="dayline-bottom-navigation-fix">
-#daylineBottomNav{position:fixed;z-index:40;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;justify-content:space-around;gap:4px;width:min(560px,calc(100% - 24px));padding:8px 10px;border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb,var(--panel) 82%,transparent);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);box-shadow:0 12px 38px rgba(0,0,0,.22)}
-#daylineBottomNav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px 4px;border:0;border-radius:14px;background:transparent;color:var(--muted);font-size:10px;font-weight:650}
-#daylineBottomNav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#daylineBottomNav button[aria-current="page"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
-main.grid[hidden]{display:none!important}
-#daylineFeaturePage{width:min(1120px,100%);margin:0 auto;padding:18px 16px calc(100px + env(safe-area-inset-bottom))}
-#daylineFeaturePage[hidden],#daylineFeaturePage>[hidden]{display:none!important}
-body.dayline-feature-open{padding-bottom:0}
-@media(min-width:681px){#daylineBottomNav{bottom:18px}}
-</style>
-<script id="dayline-navigation-fix">
-(()=>{'use strict';
-const nav=document.getElementById('daylineBottomNav');
-const feature=document.getElementById('daylineFeaturePage');
-const habits=document.getElementById('daylineHabitsPage');
-const stats=document.getElementById('daylineStatsPage');
-const main=document.querySelector('main.grid');
-if(!nav||!feature||!main)return;
-function setPage(page){
-  const settings=page==='settings';
-  const isFeature=page==='habits'||page==='stats';
-  // При переходе из настроек в любой другой раздел закрываем модальное окно.
-  const settingsModal=document.getElementById('settingsModalBackdrop');
-  if(!settings && settingsModal?.classList.contains('open') && typeof window.closeSettingsModal==='function'){
-    window.closeSettingsModal();
-  }else if(!settings && settingsModal?.classList.contains('open')){
-    settingsModal.classList.remove('open');
-    settingsModal.setAttribute('aria-hidden','true');
-    if(!document.querySelector('.ios-modal-backdrop.open')&&!document.querySelector('.weather-modal-backdrop.open'))document.body.style.overflow='';
-  }
-  if(!settings)window.daylineActivePage=page;
-  main.hidden=isFeature;
-  feature.hidden=!isFeature;
-  if(habits)habits.hidden=page!=='habits';
-  if(stats)stats.hidden=page!=='stats';
-  document.body.classList.toggle('dayline-feature-open',isFeature);
-  nav.querySelectorAll('[data-dl-page]').forEach(button=>{
-    if(button.dataset.dlPage===page)button.setAttribute('aria-current','page');
-    else button.removeAttribute('aria-current');
-  });
-  if(settings){
-    const modal=document.getElementById('settingsModalBackdrop');
-    if(modal){modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden'}
-  }else if(!document.querySelector('.ios-modal-backdrop.open,.modal-backdrop.open')){
-    document.body.style.overflow='';
-  }
-  window.scrollTo({top:0,behavior:'auto'});
-  window.dispatchEvent(new CustomEvent('dayline:pagechange',{detail:{page}}));
-}
-nav.addEventListener('click',event=>{
-  const button=event.target.closest('[data-dl-page]');
-  if(!button||!nav.contains(button))return;
-  event.preventDefault();
-  setPage(button.dataset.dlPage);
-});
-document.querySelectorAll('[data-dl-stats-tab]').forEach(button=>{
-  button.addEventListener('click',()=>{
-    const tab=button.dataset.dlStatsTab;
-    document.querySelectorAll('[data-dl-stats-tab]').forEach(item=>item.setAttribute('aria-selected',String(item===button)));
-    document.querySelectorAll('[data-dl-stats-pane]').forEach(pane=>pane.hidden=pane.dataset.dlStatsPane!==tab);
-    const overview=stats?.querySelectorAll('.dl-section-heading, .dl-stats-grid, .dl-panel, .dl-calendar');
-    if(overview)overview.forEach(node=>{if(node.closest('[data-dl-stats-pane]'))return;node.hidden=tab!=='overview'});
-  });
-});
-setPage('home');
-})();
-</script>
