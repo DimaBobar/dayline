@@ -1078,6 +1078,16 @@ if(!nav||!feature||!main)return;
 function setPage(page){
   const settings=page==='settings';
   const isFeature=page==='habits'||page==='stats';
+  // При переходе из настроек в любой другой раздел закрываем модальное окно.
+  const settingsModal=document.getElementById('settingsModalBackdrop');
+  if(!settings && settingsModal?.classList.contains('open') && typeof window.closeSettingsModal==='function'){
+    window.closeSettingsModal();
+  }else if(!settings && settingsModal?.classList.contains('open')){
+    settingsModal.classList.remove('open');
+    settingsModal.setAttribute('aria-hidden','true');
+    document.body.style.overflow='';
+  }
+  if(!settings)window.daylineActivePage=page;
   main.hidden=isFeature;
   feature.hidden=!isFeature;
   if(habits)habits.hidden=page!=='habits';
