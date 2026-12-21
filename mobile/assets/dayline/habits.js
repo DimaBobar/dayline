@@ -56,21 +56,7 @@ function renderStats(){var days=activePeriod,dates=Array.from({length:days},func
  var totalValues=habits.reduce(function(s,h){return s+Object.keys(h.values||{}).reduce(function(t,d){return t+(h.values[d]||[]).reduce(function(v,x){return v+(Number(x.value)||0)},0)},0)},0);$('dlStatsRecords').innerHTML='<div class="dl-panel"><div class="dl-stat-number">'+fmtNum(totalValues)+'</div><div class="dl-stat-label">Сумма записанных значений</div></div><div class="dl-panel"><div class="dl-stat-number">'+current+' дней</div><div class="dl-stat-label">Текущая серия полных дней</div></div>';
 }
 
-
-var MOOD_KEY='dayline.moodHistory.v1',selectedMood=0;
-function readMoodHistory(){try{var v=JSON.parse(localStorage.getItem(MOOD_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(_){return {}}}
-function renderMoodHistory(){
- var data=readMoodHistory(),today=dateKey(),entry=data[today];
- if(entry&&Number(entry.score)>=1&&Number(entry.score)<=5)selectedMood=Number(entry.score);
- $('dlMoodTodayLabel').textContent=entry?'Отметка за сегодня сохранена':'Сегодня';
- document.querySelectorAll('[data-mood]').forEach(function(b){var active=Number(b.dataset.mood)===selectedMood;b.setAttribute('aria-pressed',String(active))});
- $('dlMoodNote').value=entry&&entry.note||'';
- var labels=['','Плохо','Не очень','Нормально','Хорошо','Отлично'];
- $('dlMoodHistory').innerHTML=Array.from({length:7},function(_,i){var d=dateBack(6-i),v=data[d];return '<div class="dl-mood-day"><span>'+esc(new Intl.DateTimeFormat('ru-RU',{weekday:'short'}).format(new Date(d+'T12:00:00')))+' <small>'+d.slice(8,10)+'.'+d.slice(5,7)+'</small></span>'+(v?'<strong>'+['','😞','🙁','😐','🙂','😄'][v.score]+'</strong><em>'+labels[v.score]+'</em>':'<strong class="dl-mood-empty">—</strong><em>Нет записи</em>')+'</div>'}).join('');
-}
-document.querySelectorAll('[data-mood]').forEach(function(b){b.addEventListener('click',function(){selectedMood=Number(b.dataset.mood);document.querySelectorAll('[data-mood]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});$('dlMoodFeedback').textContent='Выбрано: '+b.querySelector('small').textContent})});
-$('dlMoodSave').addEventListener('click',function(){if(!selectedMood){var old=readMoodHistory()[dateKey()];if(old)selectedMood=old.score;else{$('dlMoodFeedback').textContent='Сначала выбери настроение.';return}}var data=readMoodHistory();data[dateKey()]={score:selectedMood,note:$('dlMoodNote').value.trim(),updatedAt:new Date().toISOString()};try{localStorage.setItem(MOOD_KEY,JSON.stringify(data));$('dlMoodFeedback').textContent='Запись сохранена.';renderMoodHistory()}catch(_){$('dlMoodFeedback').textContent='Не удалось сохранить запись. Проверь свободное место.'}});
-\nwindow.daylineRefreshHealthUI=renderHealthDashboard;function renderHealthDashboard(){
+window.daylineRefreshHealthUI=renderHealthDashboard;function renderHealthDashboard(){
  var snap=window.daylineGetActivitySnapshot?window.daylineGetActivitySnapshot():null,count=snap?Number(snap.steps)||0:0,goal=snap?Math.max(1,Number(snap.goal)||10000):10000,pct=Math.min(100,Math.round(count/goal*100));
  var set=function(id,value){var el=$(id);if(el)el.textContent=value};
  set('dlHomeActivitySteps',fmtNum(count));set('dlHomeActivityPercent',pct+'%');set('dlHomeActivityGoal','из '+fmtNum(goal)+' шагов');set('dlHomeActivityDistance',snap?snap.distance:'Дистанция недоступна');
@@ -78,12 +64,12 @@ $('dlMoodSave').addEventListener('click',function(){if(!selectedMood){var old=re
  set('dlActivitySteps',fmtNum(count));set('dlActivityDistance',snap?snap.distance:'—');set('dlActivityCalories',snap?fmtNum(snap.calories):'—');set('dlActivityMinutes',snap?snap.active:'—');
  var week=$('dlActivityWeek');if(week&&snap&&Array.isArray(snap.week)){var max=Math.max(goal,...snap.week.map(function(x){return x.steps}),1);week.innerHTML=snap.week.map(function(d){var h=Math.max(3,Math.round(d.steps/max*100));return '<div class="dl-activity-day"><div class="dl-activity-bar"><span style="height:'+h+'%"></span></div><strong>'+fmtNum(d.steps)+'</strong><small>'+esc(d.label)+'</small></div>'}).join('')}
 }
-document.querySelectorAll('[data-dl-stats-tab]').forEach(function(b){b.addEventListener('click',function(){activeStatsTab=b.dataset.dlStatsTab;document.querySelectorAll('[data-dl-stats-tab]').forEach(function(x){x.setAttribute('aria-selected',String(x===b))});document.querySelectorAll('[data-dl-stats-pane]').forEach(function(p){p.hidden=p.dataset.dlStatsPane!==activeStatsTab});var overview=activeStatsTab==='overview'||activeStatsTab==='habits';['dlStatsSummary','dlStatsChart','dlStatsCalendar','dlStatsRanking','dlStatsRecords'].forEach(function(id){var el=$(id);if(el){var section=el.closest('.dl-panel,.dl-stats-grid')||el;section.hidden=!overview}});renderHealthDashboard();if(activeStatsTab==='mood')renderMoodHistory()})});
+document.querySelectorAll('[data-dl-stats-tab]').forEach(function(b){b.addEventListener('click',function(){activeStatsTab=b.dataset.dlStatsTab;document.querySelectorAll('[data-dl-stats-tab]').forEach(function(x){x.setAttribute('aria-selected',String(x===b))});document.querySelectorAll('[data-dl-stats-pane]').forEach(function(p){p.hidden=p.dataset.dlStatsPane!==activeStatsTab});var overview=activeStatsTab==='overview'||activeStatsTab==='habits';['dlStatsSummary','dlStatsChart','dlStatsCalendar','dlStatsRanking','dlStatsRecords'].forEach(function(id){var el=$(id);if(el){var section=el.closest('.dl-panel,.dl-stats-grid')||el;section.hidden=!overview}});renderHealthDashboard()})});
 $('dlOpenActivity').addEventListener('click',function(){if(window.daylineActivePage!=='stats'){var nav=document.querySelector('[data-dl-page="stats"]');if(nav)nav.click()}document.querySelector('[data-dl-stats-tab="activity"]').click()});
 document.querySelectorAll('[data-dl-period]').forEach(function(b){b.addEventListener('click',function(){activePeriod=Number(b.dataset.dlPeriod);document.querySelectorAll('[data-dl-period]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});renderStats()})});
 $('dlHabitEditorBackdrop').addEventListener('click',function(e){if(e.target===$('dlHabitEditorBackdrop'))$('dlHabitEditorBackdrop').classList.remove('open')});$('dlHabitLogBackdrop').addEventListener('click',function(e){if(e.target===$('dlHabitLogBackdrop'))$('dlHabitLogBackdrop').classList.remove('open')});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){['dlHabitEditorBackdrop','dlHabitLogBackdrop'].forEach(function(id){$(id).classList.remove('open')})}});
 $('resetHabits').addEventListener('click',function(){setTimeout(function(){renderHabitsPage();renderStats()},0)});
-renderHabitsPage();renderStats();renderHealthDashboard();renderMoodHistory();
+renderHabitsPage();renderStats();renderHealthDashboard();
 })();
 
